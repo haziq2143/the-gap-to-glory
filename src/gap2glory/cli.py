@@ -48,6 +48,243 @@ def cmd_ingest(args: argparse.Namespace) -> None:
     print(f"saved {path}")
 
 
+def cmd_ingest_understat(args: argparse.Namespace) -> None:
+    from .ingest.understat import build_understat_matches, save_understat
+
+    reference = load_matches()
+    matches = build_understat_matches(force=args.force, reference=reference)
+    path = save_understat(matches)
+    print(f"saved {path}")
+
+
+def cmd_ingest_transfermarkt(args: argparse.Namespace) -> None:
+    from .ingest.transfermarkt import build_features, save
+    from .ingest.understat import load_understat
+
+    reference = load_understat()
+    recent_path = PROCESSED_DIR / "epl_recent.parquet"
+    if recent_path.exists():
+        recent = pd.read_parquet(recent_path)
+        reference = pd.concat([reference, recent], ignore_index=True)
+
+    features, mapping = build_features(reference)
+    feature_path, map_path = save(features, mapping)
+    print(f"transfermarkt: {len(features):,} club-seasons with squad value")
+    print(f"  squad value coverage: {features['squad_value'].notna().mean():.1%}")
+    print(f"  seasons: {features['season'].min()} - {features['season'].max()}")
+    print(f"saved {feature_path}")
+    print(f"saved {map_path}")
+
+
+def cmd_ingest_recent(args: argparse.Namespace) -> None:
+    from .ingest.epl_recent import build_recent, save_recent
+
+    matches = build_recent(force=args.force)
+    path = save_recent(matches)
+    print(f"saved {path}")
+
+
+def cmd_state(args: argparse.Namespace) -> None:
+    """Extend the Elo history to the present and report the current state."""
+    from .features.elo import EloConfig, compute_elo
+    from .features.panel import unify_matches
+    from .ingest.epl_recent import load_recent
+
+    burn_in = load_matches()
+    from .ingest.understat import load_understat
+
+    history = unify_matches(burn_in, load_understat())
+    recent = load_recent()
+    history = pd.concat(
+        [history[history["season"] <= "2023-24"], recent[history.columns]],
+        ignore_index=True,
+    ).sort_values(["season", "league", "date"])
+
+    with_elo, snapshots = compute_elo(
+        history.rename(columns={"home_club": "home_team", "away_club": "away_team"}),
+        EloConfig(k=args.k, hfa=args.hfa),
+    )
+    with_elo = with_elo.rename(columns={"home_team": "home_club", "away_team": "away_club"})
+
+    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+    state_path = PROCESSED_DIR / "elo_current.parquet"
+    history_path = PROCESSED_DIR / "elo_history.parquet"
+    last_season = snapshots["season"].max()
+    current = snapshots[snapshots["season"] == last_season].copy()
+    current.to_parquet(state_path, index=False)
+    snapshots.to_parquet(history_path, index=False)
+
+    print(f"\nElo history extended to {last_season} ({len(with_elo):,} matches)")
+    print(f"saved {state_path}")
+    print(f"saved {history_path}")
+
+    top = current.sort_values("elo_end", ascending=False).head(10)
+    print(f"\ntop ratings ({last_season}):")
+    print(top[["league", "team", "elo_end", "matches"]].to_string(index=False))
+
+    if "man_united" in set(current["team"]):
+        row = current[current["team"] == "man_united"].iloc[0]
+        print(f"\nman_united: Elo {row['elo_end']:.0f} after {int(row['matches'])} matches")
+
+
+def cmd_panel(args: argparse.Namespace) -> None:
+    from .features.panel import build_panel
+
+    burn_in = load_matches()
+    from .ingest.understat import load_understat
+
+    understat = load_understat()
+    financials = None
+    financial_path = PROCESSED_DIR / "club_financials.parquet"
+    if financial_path.exists():
+        financials = pd.read_parquet(financial_path)
+
+    recent = None
+    recent_path = PROCESSED_DIR / "epl_recent.parquet"
+    if recent_path.exists():
+        recent = pd.read_parquet(recent_path)
+
+    panel, aggregates, _ = build_panel(burn_in, understat, financials=financials)
+
+    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+    panel_path = PROCESSED_DIR / "panel.parquet"
+    agg_path = PROCESSED_DIR / "club_seasons.parquet"
+    panel.to_parquet(panel_path, index=False)
+    aggregates.to_parquet(agg_path, index=False)
+
+    print(f"panel: {len(panel):,} club-seasons, {panel['season'].nunique()} seasons")
+    print(f"  contenders: {panel['is_contender'].sum()} "
+          f"({panel['is_contender'].mean():.1%})")
+    print(f"  promoted without history: {panel['promoted'].sum()}")
+    print(f"  xG coverage in lag features: {panel['xgf_pg_prev'].notna().mean():.1%}")
+    if "squad_value_rel_prev" in panel.columns:
+        print(f"  market value coverage: {panel['squad_value_rel_prev'].notna().mean():.1%}")
+    print(f"saved {panel_path}")
+    print(f"saved {agg_path}")
+
+    if args.live and recent is not None:
+        live, live_aggregates, _ = build_panel(
+            burn_in,
+            understat,
+            financials=financials,
+            recent=recent,
+            last_season="2025-26",
+        )
+        live_path = PROCESSED_DIR / "panel_live.parquet"
+        live.to_parquet(live_path, index=False)
+        extra = live[live["season"] > "2023-24"]
+        print(f"\nlive panel: {len(live):,} club-seasons, "
+              f"{live['season'].min()} - {live['season'].max()}")
+        print(f"  new seasons: {extra['season'].nunique()} "
+              f"({len(extra)} club-seasons, {int(extra['is_contender'].sum())} contenders)")
+        print(f"  market value coverage: {extra['squad_value_rel_prev'].notna().mean():.1%}")
+        print(f"saved {live_path}")
+
+
+def cmd_train(args: argparse.Namespace) -> None:
+    from .models.title_model import calibration_table, cross_validate, fit_final
+
+    panel = pd.read_parquet(PROCESSED_DIR / "panel.parquet")
+    result = cross_validate(panel)
+    metrics = result.metrics
+
+    print(f"\n=== Leave-one-season-out CV ===")
+    print(f"observations: {metrics['n_observations']:,} | "
+          f"contenders: {metrics['n_positives']} ({metrics['prior_only']['base_rate']:.1%}) | "
+          f"seasons: {metrics['n_seasons']}")
+
+    header = f"{'model':<12}{'log loss':>10}{'brier':>10}{'pr-auc':>10}{'roc-auc':>10}"
+    print("\n" + header)
+    print("-" * len(header))
+    for name, label in [("xgboost", "XGBoost"), ("elo_only", "Elo only"), ("prior_only", "Base rate")]:
+        m = metrics[name]
+        print(f"{label:<12}{m['log_loss']:>10.4f}{m['brier']:>10.4f}"
+              f"{m['pr_auc']:>10.4f}{m['roc_auc']:>10.4f}")
+
+    print("\ncalibration (XGBoost):")
+    print(calibration_table(result.predictions, "p_xgb").to_string(index=False))
+    print("\ncalibration (Elo only):")
+    print(calibration_table(result.predictions, "p_elo").to_string(index=False))
+
+    model, importance = fit_final(panel)
+    print("\nfeature importance (gain):")
+    print(importance.to_string(index=False))
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    result.predictions.to_csv(OUTPUT_DIR / "cv_predictions.csv", index=False)
+    importance.to_csv(OUTPUT_DIR / "feature_importance.csv", index=False)
+    (OUTPUT_DIR / "cv_metrics.json").write_text(
+        json.dumps(metrics, indent=2), encoding="utf-8"
+    )
+    print(f"\nsaved {OUTPUT_DIR / 'cv_predictions.csv'}")
+    print(f"saved {OUTPUT_DIR / 'cv_metrics.json'}")
+
+
+def cmd_ablate(args: argparse.Namespace) -> None:
+    from .models.title_model import ablation
+
+    panel = pd.read_parquet(PROCESSED_DIR / "panel.parquet")
+    table = ablation(panel)
+    print("\n=== Feature-block ablation (nested leave-one-season-out) ===")
+    print(table.to_string(index=False, float_format=lambda v: f"{v:.4f}"))
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    out = OUTPUT_DIR / "ablation.csv"
+    table.to_csv(out, index=False)
+    print(f"\nsaved {out}")
+
+
+def cmd_forward(args: argparse.Namespace) -> None:
+    from .models.title_model import calibration_table, forward_test
+
+    train = pd.read_parquet(PROCESSED_DIR / "panel.parquet")
+    live = pd.read_parquet(PROCESSED_DIR / "panel_live.parquet")
+    test = live[live["season"] > "2023-24"].copy()
+
+    predictions, metrics = forward_test(train, test)
+
+    print("\n=== Forward test: train on 2015/16-2023/24, predict 2024/25-2025/26 ===")
+    print(f"training club-seasons: {len(train):,} "
+          f"({int(train['is_contender'].sum())} contenders)")
+    print(f"test club-seasons: {len(test):,} "
+          f"({int(test['is_contender'].sum())} contenders)")
+
+    for season, block in metrics["by_season"].items():
+        header = f"\n{season}  ({block['positives']} contenders in {block['n']} clubs)"
+        print(header)
+        print(f"  {'model':<10}{'log loss':>10}{'brier':>10}{'pr-auc':>10}{'roc-auc':>10}")
+        for key, label in (("model", "XGBoost"), ("elo_only", "Elo only"), ("prior_only", "Base rate")):
+            m = block[key]
+            print(f"  {label:<10}{m['log_loss']:>10.4f}{m['brier']:>10.4f}"
+                  f"{m['pr_auc']:>10.4f}{m['roc_auc']:>10.4f}")
+
+    pooled = metrics["pooled"]
+    print("\npooled")
+    print(f"  {'model':<10}{'log loss':>10}{'brier':>10}{'pr-auc':>10}{'roc-auc':>10}")
+    for key, label in (("model", "XGBoost"), ("elo_only", "Elo only"), ("prior_only", "Base rate")):
+        m = pooled[key]
+        print(f"  {label:<10}{m['log_loss']:>10.4f}{m['brier']:>10.4f}"
+              f"{m['pr_auc']:>10.4f}{m['roc_auc']:>10.4f}")
+
+    print("\ncalibration (XGBoost, pooled):")
+    print(calibration_table(predictions, "p_model").to_string(index=False))
+
+    man = predictions[predictions["club"] == "man_united"][
+        ["season", "position", "points", "ppg", "is_contender", "p_model", "p_elo"]
+    ]
+    if not man.empty:
+        print("\nmanchester united:")
+        print(man.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    out = OUTPUT_DIR / "forward_predictions.csv"
+    predictions.to_csv(out, index=False)
+    (OUTPUT_DIR / "forward_metrics.json").write_text(
+        json.dumps(metrics, indent=2), encoding="utf-8"
+    )
+    print(f"\nsaved {out}")
+
+
 def cmd_elo(args: argparse.Namespace) -> None:
     matches = load_matches()
     config = EloConfig(k=args.k, hfa=args.hfa)
@@ -267,6 +504,40 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("elo", help="compute Elo ratings and season snapshots")
     p.add_argument("--k", type=float, default=20.0)
     p.set_defaults(func=cmd_elo)
+
+    p = sub.add_parser("ingest-understat", help="download Big-5 xG match data")
+    p.add_argument("--force", action="store_true")
+    p.set_defaults(func=cmd_ingest_understat)
+
+    p = sub.add_parser(
+        "ingest-transfermarkt", help="derive squad value and manager stability"
+    )
+    p.set_defaults(func=cmd_ingest_transfermarkt)
+
+    p = sub.add_parser("ingest-recent", help="download Premier League 2024/25 onwards")
+    p.add_argument("--force", action="store_true")
+    p.set_defaults(func=cmd_ingest_recent)
+
+    p = sub.add_parser("state", help="extend Elo ratings to the present")
+    p.add_argument("--k", type=float, default=20.0)
+    p.set_defaults(func=cmd_state)
+
+    p = sub.add_parser("panel", help="build the lagged club-season modelling panel")
+    p.add_argument(
+        "--live", action="store_true", help="also build panel_live.parquet through 2025/26"
+    )
+    p.set_defaults(func=cmd_panel)
+
+    p = sub.add_parser("train", help="cross-validate the contention classifier")
+    p.set_defaults(func=cmd_train)
+
+    p = sub.add_parser("ablate", help="attribute model gain to feature blocks")
+    p.set_defaults(func=cmd_ablate)
+
+    p = sub.add_parser(
+        "forward", help="fit on history and score the 2024/25-2025/26 seasons"
+    )
+    p.set_defaults(func=cmd_forward)
 
     p = sub.add_parser("fit", help="fit the Elo-to-goals model")
     p.add_argument("--until", default=WINDOW_END)

@@ -35,3 +35,87 @@ def test_bundesliga_season_has_eighteen_teams():
 
     assert len(subset) == 306
     assert len(league_table(subset)) == 18
+
+
+UNDERSTAT_READY = (PROCESSED_DIR / "understat_matches.parquet").exists()
+
+understat_only = pytest.mark.skipif(
+    not UNDERSTAT_READY, reason="run `python -m gap2glory ingest-understat` first"
+)
+
+
+@understat_only
+def test_understat_seasons_are_well_formed():
+    """Each league-season must be a complete double round-robin.
+
+    Regression test: a calendar-based season boundary once mislabelled the
+    COVID-extended 2019/20 run-in, creating phantom six-game "seasons" for
+    clubs that had actually been relegated.
+    """
+    matches = pd.read_parquet(PROCESSED_DIR / "understat_matches.parquet")
+    counts = matches.groupby(["league", "season"]).size()
+
+    teams = (
+        pd.concat(
+            [
+                matches[["league", "season", "home_club"]].rename(columns={"home_club": "club"}),
+                matches[["league", "season", "away_club"]].rename(columns={"away_club": "club"}),
+            ]
+        )
+        .groupby(["league", "season"])["club"]
+        .nunique()
+    )
+
+    expected = teams * (teams - 1)
+    # Ligue 1 2019/20 was abandoned with 279 matches played; every other
+    # Big-5 campaign is complete.
+    abandoned = ("fr.1", "2019-20")
+    complete = counts.drop(abandoned)
+    assert (complete == expected.drop(abandoned)).all(), (
+        complete - expected.drop(abandoned)
+    )[complete != expected.drop(abandoned)]
+    assert counts.loc[abandoned] == 279
+
+    # Ligue 1 shrank to 18 clubs in 2023/24; every other season is 20-team.
+    assert teams.loc[("eng.1", "2019-20")] == 20
+    assert teams.loc[("it.1", "2019-20")] == 20
+
+
+@understat_only
+def test_relegated_clubs_do_not_reappear_in_the_wrong_season():
+    matches = pd.read_parquet(PROCESSED_DIR / "understat_matches.parquet")
+    clubs = set(matches["home_club"]) | set(matches["away_club"])
+    english_2020_21 = matches[
+        (matches["league"] == "eng.1") & (matches["season"] == "2020-21")
+    ]
+    present = set(english_2020_21["home_club"]) | set(english_2020_21["away_club"])
+
+    # Watford and Norwich were relegated in 2019/20 and spent 2020/21 in the
+    # Championship. Their presence would mean the season boundary slipped.
+    assert {"watford", "norwich"}.isdisjoint(present)
+    assert clubs  # the archive is non-empty
+
+
+RECENT_READY = (PROCESSED_DIR / "epl_recent.parquet").exists()
+
+
+@pytest.mark.skipif(not RECENT_READY, reason="run `python -m gap2glory ingest-recent` first")
+def test_recent_premier_league_seasons_are_complete():
+    recent = pd.read_parquet(PROCESSED_DIR / "epl_recent.parquet")
+    counts = recent.groupby("season").size()
+    teams = (
+        pd.concat(
+            [
+                recent[["season", "home_club"]].rename(columns={"home_club": "club"}),
+                recent[["season", "away_club"]].rename(columns={"away_club": "club"}),
+            ]
+        )
+        .groupby("season")["club"]
+        .nunique()
+    )
+
+    assert (teams == 20).all()
+    # 2024/25 and 2025/26 are finished; 2026/27 is a partial snapshot.
+    assert counts.loc["2024-25"] == 380
+    assert counts.loc["2025-26"] == 380
+    assert 0 < counts.loc["2026-27"] < 380

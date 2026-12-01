@@ -1,0 +1,48 @@
+source,name,club_id
+footballdata,Villareal,villarreal
+footballdata,Dusseldorf,fortuna_dusseldorf
+understat,Manchester City,man_city
+understat,Manchester United,man_united
+understat,Newcastle United,newcastle
+understat,Nottingham Forest,nottm_forest
+understat,Queens Park Rangers,qpr
+understat,West Bromwich Albion,west_brom
+understat,Wolverhampton Wanderers,wolves
+understat,Athletic Club,ath_bilbao
+understat,Atletico Madrid,ath_madrid
+understat,Celta Vigo,celta
+understat,Deportivo La Coruna,la_coruna
+understat,Espanyol,espanol
+understat,Real Betis,betis
+understat,Real Sociedad,sociedad
+understat,Real Valladolid,valladolid
+understat,Rayo Vallecano,vallecano
+understat,SD Huesca,huesca
+understat,Sporting Gijon,sp_gijon
+understat,AC Milan,milan
+understat,Parma Calcio 1913,parma
+understat,SPAL 2013,spal
+understat,Arminia Bielefeld,bielefeld
+understat,Bayer Leverkusen,leverkusen
+understat,Borussia Dortmund,dortmund
+understat,Borussia M.Gladbach,mgladbach
+understat,Eintracht Frankfurt,ein_frankfurt
+understat,FC Cologne,fc_koln
+understat,FC Heidenheim,heidenheim
+understat,Fortuna Duesseldorf,fortuna_dusseldorf
+understat,Greuther Fuerth,greuther_furth
+understat,Hamburger SV,hamburg
+understat,Hannover 96,hannover
+understat,Hertha Berlin,hertha
+understat,Mainz 05,mainz
+understat,Nuernberg,nurnberg
+understat,RasenBallsport Leipzig,rb_leipzig
+understat,VfB Stuttgart,stuttgart
+understat,Clermont Foot,clermont
+understat,GFC Ajaccio,ajaccio_gfco
+understat,Paris Saint Germain,paris_sg
+understat,SC Bastia,bastia
+understat,Saint-Etienne,st_etienne
+epl,Manchester City,man_city
+epl,Manchester United,man_united
+epl,Nottingham Forest,nottm_forest
