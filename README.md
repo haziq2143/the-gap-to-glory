@@ -30,11 +30,11 @@ The headline output is not "United win in 2029". It is:
 
 ## What the data says today
 
-As of the 2026/27 international break (8 matches played), United sit at **Elo 1667**,
-roughly **200 points** behind Arsenal (1867) and Manchester City (1866). In 2025/26 they
-finished **third on 71 points** — their best finish in the window — but that is 1.87
-points per game, still below the 2.05 contention band. Third place and title contention
-are not the same thing, and that distinction is the point of the project.
+As of the 2026/27 season (8 rounds played), United sit at **Elo 1667**, roughly **200
+points** behind Arsenal (1867) and Manchester City (1866). In 2025/26 they finished
+**third on 71 points** — back in the top three for the first time since 2022/23, but at
+1.87 points per game, still below the 2.05 contention band. Third place and title
+contention are not the same thing, and that distinction is the point of the project.
 
 ## Results
 
