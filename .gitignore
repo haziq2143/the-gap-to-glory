@@ -1,0 +1,25 @@
+# data is reproducible from source, never commit it
+data/raw/
+data/processed/
+data/outputs/
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# node / next
+node_modules/
+.next/
+out/
+.vercel/
+
+# os / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,307 @@
+"""Command-line entry point.
+
+    python -m gap2glory ingest
+    python -m gap2glory elo
+    python -m gap2glory fit
+    python -m gap2glory backtest --season 2023-24
+    python -m gap2glory simulate --season 2024-25 --from-season 2023-24
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import pandas as pd
+
+from .config import (
+    BACKTEST_SEASON,
+    HOME_LEAGUE,
+    OUTPUT_DIR,
+    PROCESSED_DIR,
+    WINDOW_END,
+    WINDOW_START,
+)
+from .features.elo import EloConfig, compute_elo, load_elo, save_elo
+from .features.standings import league_table
+from .ingest.footballdata import build_matches, load_matches, save_matches
+from .models.goal_model import fit_goal_model
+from .simulate.monte_carlo import simulate_season
+
+
+def previous_season(season: str) -> str:
+    start = int(season[:4]) - 1
+    return f"{start}-{(start + 1) % 100:02d}"
+
+
+def _load_or_fail() -> tuple[pd.DataFrame, pd.DataFrame]:
+    try:
+        return load_elo()
+    except FileNotFoundError as exc:
+        raise SystemExit(f"{exc}\nRun `python -m gap2glory ingest` then `... elo` first.")
+
+
+def cmd_ingest(args: argparse.Namespace) -> None:
+    matches = build_matches(args.start, args.end, force=args.force)
+    path = save_matches(matches)
+    print(f"saved {path}")
+
+
+def cmd_elo(args: argparse.Namespace) -> None:
+    matches = load_matches()
+    config = EloConfig(k=args.k, hfa=args.hfa)
+    with_elo, snapshots = compute_elo(matches, config)
+    match_path, season_path = save_elo(with_elo, snapshots)
+    print(f"elo config: K={config.k} HFA={config.hfa}")
+    print(f"saved {match_path}")
+    print(f"saved {season_path}")
+    print(f"seasons: {snapshots['season'].nunique()}, teams: {len(snapshots):,}")
+
+
+def cmd_fit(args: argparse.Namespace) -> None:
+    with_elo, _ = _load_or_fail()
+    window = with_elo[
+        (with_elo["season"] >= WINDOW_START) & (with_elo["season"] <= args.until)
+    ]
+    model = fit_goal_model(window, hfa=args.hfa)
+
+    print(f"fitted on {model.n_matches:,} matches ({WINDOW_START} .. {args.until})")
+    print(f"  intercept      {model.intercept:+.4f} goals")
+    print(f"  slope          {model.slope:+.4f} goals per 100 Elo")
+    print(f"  total goals    {model.total_goals:.4f}")
+    print(f"  R^2            {model.r_squared:.4f}")
+
+    lam_h, lam_a = model.expected_goals([1500.0], [1500.0], args.hfa)
+    print(f"  equal teams, home side:      {lam_h[0]:.2f} - {lam_a[0]:.2f}")
+    lam_h, lam_a = model.expected_goals([1650.0], [1500.0], args.hfa)
+    print(f"  150 Elo stronger at home:    {lam_h[0]:.2f} - {lam_a[0]:.2f}")
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    path = OUTPUT_DIR / "goal_model.json"
+    path.write_text(json.dumps(model.to_dict(), indent=2), encoding="utf-8")
+    print(f"saved {path}")
+
+
+def _season_standings(matches: pd.DataFrame, season: str, league: str) -> pd.DataFrame:
+    subset = matches[(matches["season"] == season) & (matches["league"] == league)]
+    if subset.empty:
+        raise SystemExit(f"no matches for {season} {league}")
+    return league_table(subset).set_index("team")
+
+
+def run_backtest(
+    season: str,
+    with_elo: pd.DataFrame,
+    snapshots: pd.DataFrame,
+    *,
+    hfa: float = 60.0,
+    sims: int = 10_000,
+    seed: int = 0,
+    contender_ppg: float = 2.05,
+) -> tuple[dict, pd.DataFrame]:
+    """Simulate one held-out season and score the forecast against reality."""
+    train_until = previous_season(season)
+    window = with_elo[
+        (with_elo["season"] >= WINDOW_START) & (with_elo["season"] <= train_until)
+    ]
+    model = fit_goal_model(window, hfa=hfa)
+
+    entering = snapshots[(snapshots["season"] == season) & (snapshots["league"] == HOME_LEAGUE)]
+    if entering.empty:
+        raise SystemExit(f"no Elo snapshot for {season} {HOME_LEAGUE}")
+    team_elos = entering.set_index("team")["elo_start"].sort_values(ascending=False)
+
+    simulation = simulate_season(team_elos, model, hfa=hfa, n_sims=sims, seed=seed)
+    actual = _season_standings(with_elo, season, HOME_LEAGUE)
+
+    comparison = simulation.summary.copy()
+    comparison["actual_position"] = comparison["team"].map(actual["position"])
+    comparison["actual_points"] = comparison["team"].map(actual["points"])
+    comparison["actual_ppg"] = comparison["team"].map(actual["ppg"])
+
+    actual_champion = actual["position"].idxmin()
+    actual_contenders = actual["ppg"] >= contender_ppg
+
+    predicted = comparison.set_index("team")["p_contender"].reindex(actual.index)
+    brier = float(((predicted - actual_contenders.reindex(actual.index).astype(float)) ** 2).mean())
+
+    favourite = comparison.iloc[0]
+    row = {
+        "season": season,
+        "train_matches": model.n_matches,
+        "model_favourite": favourite["team"],
+        "favourite_prob": float(favourite["p_champion"]),
+        "actual_champion": actual_champion,
+        "champion_prob": float(
+            comparison.loc[comparison["team"] == actual_champion, "p_champion"].iloc[0]
+        ),
+        "actual_champion_position_in_model": int(
+            comparison.reset_index(drop=True).index[comparison["team"] == actual_champion][0] + 1
+        ),
+        "hit": bool(favourite["team"] == actual_champion),
+        "brier_contender": brier,
+        "n_contenders": int(actual_contenders.sum()),
+    }
+    return row, comparison
+
+
+def cmd_backtest(args: argparse.Namespace) -> None:
+    with_elo, snapshots = _load_or_fail()
+    row, comparison = run_backtest(
+        args.season,
+        with_elo,
+        snapshots,
+        hfa=args.hfa,
+        sims=args.sims,
+        seed=args.seed,
+        contender_ppg=args.contender_ppg,
+    )
+
+    print(f"\n=== Backtest {row['season']} ({HOME_LEAGUE}) ===")
+    print(f"simulations: {args.sims:,} | seed: {args.seed}")
+    print(f"model favourite: {row['model_favourite']} ({row['favourite_prob']:.1%})")
+    print(f"actual champion: {row['actual_champion']} "
+          f"(model gave it {row['champion_prob']:.1%}, ranked "
+          f"#{row['actual_champion_position_in_model']})")
+    print(f"top-1 hit: {'YES' if row['hit'] else 'NO'}")
+    print(f"Brier score, contender target: {row['brier_contender']:.4f}  (lower is better)")
+    print()
+
+    display = comparison[
+        ["team", "p_champion", "p_top4", "p_contender", "mean_points", "actual_points", "actual_position"]
+    ].copy()
+    for col in ["p_champion", "p_top4", "p_contender"]:
+        display[col] = (display[col] * 100).round(1)
+    display["mean_points"] = display["mean_points"].round(1)
+    print(display.to_string(index=False))
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    out = OUTPUT_DIR / f"backtest_{row['season']}.csv"
+    comparison.to_csv(out, index=False)
+    print(f"\nsaved {out}")
+
+
+def cmd_backtest_all(args: argparse.Namespace) -> None:
+    from .config import seasons_between
+
+    with_elo, snapshots = _load_or_fail()
+    seasons = seasons_between(args.start, args.end)
+
+    rows = []
+    for season in seasons:
+        row, _ = run_backtest(
+            season,
+            with_elo,
+            snapshots,
+            hfa=args.hfa,
+            sims=args.sims,
+            seed=args.seed,
+            contender_ppg=args.contender_ppg,
+        )
+        rows.append(row)
+        print(
+            f"{season}  fav={row['model_favourite']:<16} {row['favourite_prob']:6.1%}  "
+            f"actual={row['actual_champion']:<16} p={row['champion_prob']:6.1%}  "
+            f"hit={'Y' if row['hit'] else 'n'}  brier={row['brier_contender']:.4f}"
+        )
+
+    summary = pd.DataFrame(rows)
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    out = OUTPUT_DIR / "backtest_summary.csv"
+    summary.to_csv(out, index=False)
+
+    print()
+    print(f"hit rate: {summary['hit'].mean():.1%} ({int(summary['hit'].sum())}/{len(summary)})")
+    print(f"mean Brier (contender): {summary['brier_contender'].mean():.4f}")
+    print(f"mean probability given to the eventual champion: {summary['champion_prob'].mean():.1%}")
+    print(f"saved {out}")
+
+
+def cmd_simulate(args: argparse.Namespace) -> None:
+    with_elo, snapshots = _load_or_fail()
+    window = with_elo[with_elo["season"] <= args.from_season]
+    model = fit_goal_model(window, hfa=args.hfa)
+
+    reference = snapshots[
+        (snapshots["season"] == args.from_season) & (snapshots["league"] == HOME_LEAGUE)
+    ]
+    if reference.empty:
+        raise SystemExit(f"no Elo snapshot for {args.from_season} {HOME_LEAGUE}")
+    team_elos = reference.set_index("team")["elo_end"].sort_values(ascending=False)
+
+    simulation = simulate_season(
+        team_elos, model, hfa=args.hfa, n_sims=args.sims, seed=args.seed
+    )
+
+    print(f"\n=== Projection for {args.season} ===")
+    print(f"seeded from end-of-{args.from_season} Elo")
+    print("NOTE: promoted teams are not modelled; the 2023/24 Premier League "
+          "composition is assumed.\n")
+
+    display = simulation.summary[
+        ["team", "p_champion", "p_top4", "p_relegation", "p_contender", "mean_points"]
+    ].copy()
+    for col in ["p_champion", "p_top4", "p_relegation", "p_contender"]:
+        display[col] = (display[col] * 100).round(1)
+    display["mean_points"] = display["mean_points"].round(1)
+    print(display.to_string(index=False))
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    out = OUTPUT_DIR / f"projection_{args.season}.csv"
+    simulation.summary.to_csv(out, index=False)
+    print(f"\nsaved {out}")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="gap2glory", description=__doc__)
+    parser.add_argument("--hfa", type=float, default=60.0, help="home advantage in Elo points")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("ingest", help="download and normalise Big-5 results")
+    p.add_argument("--start", default="1993-94")
+    p.add_argument("--end", default=WINDOW_END)
+    p.add_argument("--force", action="store_true")
+    p.set_defaults(func=cmd_ingest)
+
+    p = sub.add_parser("elo", help="compute Elo ratings and season snapshots")
+    p.add_argument("--k", type=float, default=20.0)
+    p.set_defaults(func=cmd_elo)
+
+    p = sub.add_parser("fit", help="fit the Elo-to-goals model")
+    p.add_argument("--until", default=WINDOW_END)
+    p.set_defaults(func=cmd_fit)
+
+    p = sub.add_parser("backtest", help="simulate a held-out season and score it")
+    p.add_argument("--season", default=BACKTEST_SEASON)
+    p.add_argument("--sims", type=int, default=10_000)
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--contender-ppg", type=float, default=2.05, dest="contender_ppg")
+    p.set_defaults(func=cmd_backtest)
+
+    p = sub.add_parser("backtest-all", help="rolling-origin backtest across seasons")
+    p.add_argument("--start", default="2015-16")
+    p.add_argument("--end", default=WINDOW_END)
+    p.add_argument("--sims", type=int, default=10_000)
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--contender-ppg", type=float, default=2.05, dest="contender_ppg")
+    p.set_defaults(func=cmd_backtest_all)
+
+    p = sub.add_parser("simulate", help="project a future season")
+    p.add_argument("--season", required=True)
+    p.add_argument("--from-season", required=True, dest="from_season")
+    p.add_argument("--sims", type=int, default=10_000)
+    p.add_argument("--seed", type=int, default=0)
+    p.set_defaults(func=cmd_simulate)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()
