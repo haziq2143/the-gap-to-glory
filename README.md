@@ -5,10 +5,11 @@
 Not a prediction of *who* wins. A measurement of *how far away* a title is, and of what
 would have to change to close the gap.
 
-> **Status:** milestones 1–3 complete — the simulation spine, the modelling layer, and the
-> Title Readiness Index all run end-to-end, with nested cross-validation, a feature
-> ablation, a genuine forward test on seasons the model never saw, and closed-form
-> sensitivity for "what would have to be true". The Next.js dashboard is next.
+> **Status:** milestones 1–4 complete — the simulation spine, the modelling layer, the
+> Title Readiness Index, and the rival-response surface all run end-to-end, with nested
+> cross-validation, a feature ablation, a genuine forward test on seasons the model never
+> saw, and closed-form sensitivity for "what would have to be true". The Next.js dashboard
+> is next.
 
 ---
 
@@ -215,6 +216,45 @@ The honest use is therefore split: **the simulator is the forecast; the index is
 decomposition and the sensitivity.** The dashboard shows both, labels which is which, and
 does not average them into a single number that would hide the disagreement.
 
+### 5. The rival response (milestone 4)
+
+A transfer that adds +100 Elo to United does not add +100 relative to a league that also
+improves. The response surface therefore simulates every pair of gains:
+
+> P(title) = f(United's Elo gain, rivals' Elo gain)
+
+One property of the model deserves stating before the numbers. Because the goal model uses
+only Elo *differences*, a uniform boost to all nineteen rivals is mathematically identical
+to subtracting the same amount from United. The "all rivals" surface is a perfect diagonal.
+That is not a bug — it is the definition of relative strength, and it is why the meaningful
+case is the clubs United must actually finish above.
+
+Applying the response to the top six by current Elo (Arsenal, Manchester City, Liverpool,
+Brighton, Aston Villa, Bournemouth), P(champion) is:
+
+| United gain | No response | Rivals +50 | Rivals +100 | Rivals +150 |
+|------------:|------------:|-----------:|------------:|------------:|
+| +100 Elo | 5.3% | 1.1% | 0.2% | 0.1% |
+| +150 Elo | 14.3% | 5.4% | 1.2% | 0.3% |
+| +200 Elo | **32.5%** | 14.2% | **5.3%** | 1.6% |
+| +250 Elo | 55.9% | 31.2% | 15.2% | 5.2% |
+
+The row that matters is +200: a gain worth a third of a title if nobody reacts is worth
+**5.3%** once the six rivals add +100 of their own. A +100 rival response erases the entire
++200 gain. Ceteris paribus was doing almost all of the work.
+
+**The money bridge, and why it is not a plan.** Across 756 club-seasons, a 1.0 increase in
+log squad value is associated with about **75 Elo** of in-season rating change — but the fit
+is weak (R² = 0.07), so this is an equivalence, not a causal estimate. On that bridge, +100
+Elo is roughly a **3.8×** squad value, and +200 Elo is roughly **14×**. The transfer-only
+route to a 25% title probability does not exist at any plausible budget; the rating has to
+come from coaching, recruitment efficiency or academy output, not from spending alone.
+
+Three caveats, all of which the dashboard repeats: the surface is Elo-only, so it abstracts
+a transfer window into a single number; the goal model explains 18% of match-level variance;
+and the top-six set is chosen by current rating, not by reputation — Chelsea and Newcastle
+are outside it on this snapshot, Brighton and Bournemouth are inside.
+
 ## Data
 
 | Source | Covers | Used for |
@@ -338,10 +378,11 @@ src/gap2glory/
   models/goal_model.py       Elo → expected goals
   models/title_model.py      nested CV, ablation, forward test
   models/readiness.py        Title Readiness Index, contributions, sensitivity
+  models/response_surface.py what-if grid with a rival response
   simulate/monte_carlo.py    season simulation
   cli.py                     command line entry point
 config/club_aliases.csv      source-specific club names → canonical ids
-tests/                       40 tests; unit tests run without any downloaded data
+tests/                       46 tests; unit tests run without any downloaded data
 ```
 
 ## Usage
@@ -359,6 +400,7 @@ python -m gap2glory train                       # nested CV, calibration, import
 python -m gap2glory ablate                      # feature-block attribution
 python -m gap2glory forward                     # honest 2024/25 – 2025/26 test
 python -m gap2glory readiness                   # index, decomposition, sensitivity
+python -m gap2glory surface                     # P(title) against a rival response
 
 python -m gap2glory backtest --season 2023-24   # simulation spine, single season
 python -m gap2glory backtest-all                # rolling-origin simulation backtest

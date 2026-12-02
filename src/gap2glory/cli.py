@@ -405,6 +405,93 @@ def cmd_readiness(args: argparse.Namespace) -> None:
     print(f"saved {OUTPUT_DIR / 'elo_scenarios.csv'}")
 
 
+def cmd_surface(args: argparse.Namespace) -> None:
+    from .models.goal_model import fit_goal_model
+    from .models.response_surface import (
+        elo_surface,
+        rival_clubs,
+        surface_matrix,
+        value_elasticity,
+    )
+
+    panel = pd.read_parquet(PROCESSED_DIR / "panel.parquet")
+    financials = pd.read_parquet(PROCESSED_DIR / "club_financials.parquet")
+    current = pd.read_parquet(PROCESSED_DIR / "elo_current.parquet")
+    matches_with_elo, _ = load_elo()
+
+    team_elos = current.set_index("team")["elo_end"]
+    if args.club not in team_elos.index:
+        raise SystemExit(f"{args.club} is not in the current Elo table")
+
+    goal_model = fit_goal_model(matches_with_elo, hfa=args.hfa)
+    united_boosts = np.arange(0, args.max_boost + 1, args.step)
+    rival_boosts = np.arange(0, args.max_rival + 1, args.step)
+
+    surfaces: list[pd.DataFrame] = []
+    rivals_by_mode: dict[str, list[str]] = {}
+    for mode in ("top6", "all"):
+        rivals = rival_clubs(team_elos, args.club, mode, args.rivals)
+        rivals_by_mode[mode] = rivals
+        surfaces.append(
+            elo_surface(
+                team_elos,
+                args.club,
+                united_boosts,
+                rival_boosts,
+                goal_model,
+                rivals=rivals,
+                rival_mode=mode,
+                hfa=args.hfa,
+                n_sims=args.sims,
+                seed=args.seed,
+            )
+        )
+
+    surface = pd.concat(surfaces, ignore_index=True)
+    elasticity = value_elasticity(panel, financials)
+
+    for mode in ("top6", "all"):
+        block = surface[surface["rival_mode"] == mode]
+        print(f"\n=== P(champion): United boost x rival boost ({mode}) ===")
+        print(surface_matrix(block, "p_champion").to_string(float_format=lambda v: f"{v:.3f}"))
+        print(f"\n=== P(contention band): ({mode}) ===")
+        print(surface_matrix(block, "p_band").to_string(float_format=lambda v: f"{v:.3f}"))
+
+    print("\nrival sets:")
+    for mode, clubs in rivals_by_mode.items():
+        print(f"  {mode}: {', '.join(clubs)}")
+
+    print("\nvalue -> Elo bridge:")
+    print(f"  slope {elasticity.slope:.1f} Elo per 1.0 log squad value "
+          f"(R^2 {elasticity.r_squared:.3f}, n={elasticity.n_observations})")
+    print(f"  +50% squad value ~ {elasticity.elo_for_multiplier(1.5):+.0f} Elo")
+    print(f"  +100 Elo ~ {elasticity.multiplier_for_elo(100):.1f}x squad value")
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    surface.to_csv(OUTPUT_DIR / "response_surface.csv", index=False)
+    (OUTPUT_DIR / "response_surface.json").write_text(
+        json.dumps(
+            {
+                "club": args.club,
+                "elo": float(team_elos[args.club]),
+                "axes": {
+                    "united_boosts": [float(v) for v in united_boosts],
+                    "rival_boosts": [float(v) for v in rival_boosts],
+                    "step": float(args.step),
+                },
+                "rivals": rivals_by_mode,
+                "elasticity": elasticity.to_dict(),
+                "surface": surface.to_dict(orient="records"),
+            },
+            indent=2,
+            default=float,
+        ),
+        encoding="utf-8",
+    )
+    print(f"\nsaved {OUTPUT_DIR / 'response_surface.csv'}")
+    print(f"saved {OUTPUT_DIR / 'response_surface.json'}")
+
+
 def cmd_elo(args: argparse.Namespace) -> None:
     matches = load_matches()
     config = EloConfig(k=args.k, hfa=args.hfa)
@@ -663,6 +750,18 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--club", default="man_united")
     p.add_argument("--season", default="2026-27")
     p.set_defaults(func=cmd_readiness)
+
+    p = sub.add_parser(
+        "surface", help="what-if grid: United's gain against a rival response"
+    )
+    p.add_argument("--club", default="man_united")
+    p.add_argument("--sims", type=int, default=4000)
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--step", type=float, default=25.0)
+    p.add_argument("--max-boost", type=float, default=250.0, dest="max_boost")
+    p.add_argument("--max-rival", type=float, default=150.0, dest="max_rival")
+    p.add_argument("--rivals", type=int, default=6)
+    p.set_defaults(func=cmd_surface)
 
     p = sub.add_parser("fit", help="fit the Elo-to-goals model")
     p.add_argument("--until", default=WINDOW_END)
