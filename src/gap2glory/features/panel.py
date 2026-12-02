@@ -101,6 +101,7 @@ def season_aggregates(matches: pd.DataFrame) -> pd.DataFrame:
     )
 
     long = pd.concat([home, away], ignore_index=True)
+    long["xg_observed"] = long["xgf"].notna().astype(int)
     totals = (
         long.groupby(["season", "league", "club"], as_index=False)
         .agg(
@@ -109,6 +110,7 @@ def season_aggregates(matches: pd.DataFrame) -> pd.DataFrame:
             ga=("ga", "sum"),
             xgf=("xgf", "sum"),
             xga=("xga", "sum"),
+            xg_observed=("xg_observed", "sum"),
             won=("won", "sum"),
             drawn=("drawn", "sum"),
         )
@@ -124,9 +126,15 @@ def season_aggregates(matches: pd.DataFrame) -> pd.DataFrame:
     # 20-team Premier League season.
     totals["ppg"] = totals["points"] / totals["played"]
     totals["gd_pg"] = totals["gd"] / totals["played"]
-    totals["xgf_pg"] = totals["xgf"] / totals["played"]
-    totals["xga_pg"] = totals["xga"] / totals["played"]
-    totals["xgd_pg"] = totals["xgd"] / totals["played"]
+
+    # Divide xG by the number of *valid* observations, not matches played. A
+    # handful of fixtures carry a corrupt xG cell (see ingest/understat.py);
+    # those are dropped, so dividing by 38 would quietly shave a goal off the
+    # season average. For every other club the two denominators are equal.
+    xg_games = totals["xg_observed"].where(totals["xg_observed"] > 0)
+    totals["xgf_pg"] = totals["xgf"] / xg_games
+    totals["xga_pg"] = totals["xga"] / xg_games
+    totals["xgd_pg"] = totals["xgd"] / xg_games
 
     totals = totals.sort_values(
         ["season", "league", "points", "gd", "gf"], ascending=[True, True, False, False, False]

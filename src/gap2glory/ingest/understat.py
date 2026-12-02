@@ -18,6 +18,13 @@ The per-league CSVs are inconsistent: some are comma-separated, some
 semicolon-separated, some carry a UTF-8 BOM, and one has a stray leading
 delimiter in the header. The delimiter is therefore detected per file rather
 than assumed.
+
+Seven cells in the archive carry a value in the hundreds instead of an expected
+goal figure (364 to 983; the real 99.9th percentile is 5.85). They look like a
+column shift during the original scrape. Left in, one of them turns Tottenham's
+2014/15 xGF into 915 goals. Anything outside ``[0, XG_MAX]`` is treated as
+missing rather than clipped, and the per-game averages in the panel divide by
+the number of valid observations instead of matches played.
 """
 
 from __future__ import annotations
@@ -45,6 +52,14 @@ FOLDERS = {
 }
 
 REQUIRED = ("datetime", "h_title", "a_title", "goals_h", "goals_a", "xG_h", "xG_a")
+
+# A single match cannot plausibly produce more than ten expected goals. Values
+# above this are parse errors in the source archive, not football.
+XG_MAX = 10.0
+
+
+def _valid_xg(series: pd.Series) -> pd.Series:
+    return series.where(series.between(0.0, XG_MAX))
 
 
 def download_archive(force: bool = False) -> Path:
@@ -105,6 +120,7 @@ def build_understat_matches(
     archive_path = download_archive(force=force)
     resolver = ClubResolver()
     frames: list[pd.DataFrame] = []
+    invalid_xg = 0
 
     with zipfile.ZipFile(archive_path) as archive:
         for folder, code in FOLDERS.items():
@@ -112,6 +128,10 @@ def build_understat_matches(
             raw = raw[raw["isResult"].astype(str).str.lower().isin(("true", "1"))]
 
             timestamp = pd.to_datetime(raw["datetime"], errors="coerce")
+            xg_home = pd.to_numeric(raw["xG_h"], errors="coerce")
+            xg_away = pd.to_numeric(raw["xG_a"], errors="coerce")
+            invalid_xg += int((xg_home > XG_MAX).sum() + (xg_away > XG_MAX).sum())
+
             frame = pd.DataFrame(
                 {
                     "league": code,
@@ -121,8 +141,8 @@ def build_understat_matches(
                     "away_team": raw["a_title"].str.strip(),
                     "home_goals": pd.to_numeric(raw["goals_h"], errors="coerce"),
                     "away_goals": pd.to_numeric(raw["goals_a"], errors="coerce"),
-                    "xg_home": pd.to_numeric(raw["xG_h"], errors="coerce"),
-                    "xg_away": pd.to_numeric(raw["xG_a"], errors="coerce"),
+                    "xg_home": _valid_xg(xg_home),
+                    "xg_away": _valid_xg(xg_away),
                 }
             )
             frame = frame.dropna(subset=["date", "home_goals", "away_goals"])
@@ -156,6 +176,8 @@ def build_understat_matches(
     if verbose:
         print(f"understat: {len(matches):,} matches across {matches['season'].nunique()} seasons")
         print(f"  xG coverage: {matches['xg_home'].notna().mean():.2%}")
+        if invalid_xg:
+            print(f"  discarded {invalid_xg} impossible xG cells (>{XG_MAX:g})")
         if len(matches) != matches.groupby(["league", "season"]).size().sum():
             print("  warning: duplicate fixtures detected")
 

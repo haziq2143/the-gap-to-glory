@@ -13,6 +13,7 @@ import argparse
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from .config import (
@@ -285,6 +286,125 @@ def cmd_forward(args: argparse.Namespace) -> None:
     print(f"\nsaved {out}")
 
 
+def cmd_readiness(args: argparse.Namespace) -> None:
+    from .models.goal_model import fit_goal_model
+    from .models.readiness import (
+        cross_validate_index,
+        elo_scenarios,
+        league_readiness,
+        projection_row,
+    )
+
+    panel = pd.read_parquet(PROCESSED_DIR / "panel.parquet")
+    live = pd.read_parquet(PROCESSED_DIR / "panel_live.parquet")
+    financials = pd.read_parquet(PROCESSED_DIR / "club_financials.parquet")
+    snapshots = pd.read_parquet(PROCESSED_DIR / "elo_history.parquet")
+    current = pd.read_parquet(PROCESSED_DIR / "elo_current.parquet")
+    matches_with_elo, _ = load_elo()
+
+    index, metrics = cross_validate_index(panel)
+
+    club = args.club
+    season = args.season
+    rating = current.loc[current["team"] == club, "elo_end"]
+    if rating.empty:
+        raise SystemExit(f"{club} is not in the current Elo table")
+    rating = float(rating.iloc[0])
+
+    row_start = projection_row(live, snapshots, financials, club, season)
+    row = projection_row(live, snapshots, financials, club, season, elo=rating)
+    probability_start = float(index.probability(pd.DataFrame([row_start]))[0])
+    probability = float(index.probability(pd.DataFrame([row]))[0])
+
+    print("\n=== Title Readiness Index ===")
+    print(f"leave-one-season-out: log loss {metrics['log_loss']:.4f} | "
+          f"Brier {metrics['brier']:.4f} | PR-AUC {metrics['pr_auc']:.4f} | "
+          f"ROC-AUC {metrics['roc_auc']:.4f}")
+    print(f"C = {metrics['C']} (fixed for interpretability); "
+          f"min sign stability {metrics['min_sign_stability']:.0%}")
+    if metrics["unstable_features"]:
+        print(f"  unstable across folds: {', '.join(metrics['unstable_features'])}")
+
+    print(f"\n{club} {season}")
+    print(f"  season start (Elo {row_start['elo_start']:.0f}): "
+          f"readiness {100 * probability_start:.1f}/100")
+    print(f"  current form (Elo {rating:.0f}): "
+          f"readiness {100 * probability:.1f}/100")
+    print("  index features: " + ", ".join(index.features))
+    print(f"  weights: " + ", ".join(
+        f"{f}={w:.2f}" for f, w in index.weights.items()
+    ))
+
+    print("\nfeature contributions (log-odds):")
+    contributions = index.contributions(row)
+    display = contributions.copy()
+    display["value"] = display["value"].map(lambda v: f"{v:.3f}")
+    print(display[["feature", "value", "coefficient", "log_odds", "share"]].to_string(
+        index=False, float_format=lambda v: f"{v:.3f}"
+    ))
+
+    sensitivity = index.sensitivity(row)
+    print("\nsensitivity (one feature at a time, others held fixed):")
+    for target in (0.10, 0.25, 0.50):
+        block = sensitivity[sensitivity["target"] == target]
+        reachable = block[block["reachable"]].sort_values(
+            "delta", key=np.abs
+        )
+        print(f"\n  target {target:.0%}")
+        for entry in reachable.head(4).itertuples():
+            print(f"    {entry.feature:<24} {entry.current:>8.3f} -> "
+                  f"{entry.required:>8.3f}  (change {entry.delta:+.3f})")
+        blocked = block[~block["reachable"]]
+        if len(blocked):
+            names = ", ".join(sorted(blocked["feature"]))
+            print(f"    not reachable alone: {names}")
+
+    league = league_readiness(
+        index, live, snapshots, financials, current, season
+    )
+    print("\nleague readiness (current Elo):")
+    print(league.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
+
+    print("\nElo -> points, via the season simulator:")
+    goal_model = fit_goal_model(matches_with_elo, hfa=args.hfa)
+    team_elos = current.set_index("team")["elo_end"]
+    boosts = np.arange(-100, 251, 50)
+    scenarios = elo_scenarios(team_elos, club, boosts, goal_model, hfa=args.hfa)
+    print(scenarios.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
+
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    (OUTPUT_DIR / "readiness_index.json").write_text(
+        json.dumps(
+            {
+                "club": club,
+                "season": season,
+                "elo": rating,
+                "readiness": 100 * probability,
+                "probability": probability,
+                "readiness_start": 100 * probability_start,
+                "probability_start": probability_start,
+                "row": {k: float(v) for k, v in row.items()},
+                "row_start": {k: float(v) for k, v in row_start.items()},
+                "index": index.to_dict(),
+                "contributions": contributions.to_dict(orient="records"),
+                "sensitivity": sensitivity.to_dict(orient="records"),
+                "elo_scenarios": scenarios.to_dict(orient="records"),
+                "league": league.to_dict(orient="records"),
+            },
+            indent=2,
+            default=float,
+        ),
+        encoding="utf-8",
+    )
+    contributions.to_csv(OUTPUT_DIR / "readiness_contributions.csv", index=False)
+    sensitivity.to_csv(OUTPUT_DIR / "readiness_sensitivity.csv", index=False)
+    scenarios.to_csv(OUTPUT_DIR / "elo_scenarios.csv", index=False)
+    league.to_csv(OUTPUT_DIR / "readiness_league.csv", index=False)
+    print(f"\nsaved {OUTPUT_DIR / 'readiness_index.json'}")
+    print(f"saved {OUTPUT_DIR / 'readiness_sensitivity.csv'}")
+    print(f"saved {OUTPUT_DIR / 'elo_scenarios.csv'}")
+
+
 def cmd_elo(args: argparse.Namespace) -> None:
     matches = load_matches()
     config = EloConfig(k=args.k, hfa=args.hfa)
@@ -538,6 +658,11 @@ def build_parser() -> argparse.ArgumentParser:
         "forward", help="fit on history and score the 2024/25-2025/26 seasons"
     )
     p.set_defaults(func=cmd_forward)
+
+    p = sub.add_parser("readiness", help="score a club's title readiness and sensitivity")
+    p.add_argument("--club", default="man_united")
+    p.add_argument("--season", default="2026-27")
+    p.set_defaults(func=cmd_readiness)
 
     p = sub.add_parser("fit", help="fit the Elo-to-goals model")
     p.add_argument("--until", default=WINDOW_END)

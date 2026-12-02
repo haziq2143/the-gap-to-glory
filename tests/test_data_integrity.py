@@ -82,6 +82,39 @@ def test_understat_seasons_are_well_formed():
 
 
 @understat_only
+def test_understat_expected_goals_are_physically_plausible():
+    """No single match can produce hundreds of expected goals.
+
+    Regression test: seven cells in the Kaggle archive carry values between 364
+    and 983, apparently a column shift in the original scrape. One of them gave
+    Tottenham 2014/15 an xGF of 915, which then propagated into the panel as
+    ``xgd_pg_prev = 23.2`` and inflated the feature's standard deviation by a
+    factor of five.
+    """
+    matches = pd.read_parquet(PROCESSED_DIR / "understat_matches.parquet")
+    xg = pd.concat([matches["xg_home"], matches["xg_away"]]).dropna()
+
+    assert xg.between(0, 10).all()
+    # The largest genuine single-match figure in the archive is 6.9.
+    assert xg.max() < 8
+    # Dropping seven cells should not cost meaningful coverage.
+    assert matches["xg_home"].notna().mean() > 0.999
+
+
+PANEL_READY = (PROCESSED_DIR / "panel.parquet").exists()
+
+
+@pytest.mark.skipif(not PANEL_READY, reason="run `python -m gap2glory panel` first")
+def test_panel_expected_goal_differences_are_per_game():
+    panel = pd.read_parquet(PROCESSED_DIR / "panel.parquet")
+    observed = panel.dropna(subset=["xgd_pg"])
+
+    assert observed["xgd_pg"].abs().max() < 3
+    assert observed["xgf_pg"].between(0, 4).all()
+    assert observed["xga_pg"].between(0, 4).all()
+
+
+@understat_only
 def test_relegated_clubs_do_not_reappear_in_the_wrong_season():
     matches = pd.read_parquet(PROCESSED_DIR / "understat_matches.parquet")
     clubs = set(matches["home_club"]) | set(matches["away_club"])
