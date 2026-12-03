@@ -42,6 +42,12 @@ export function Credibility() {
   const cumulative = ablation.filter((row) => row.kind === "cumulative");
   const isolated = ablation.filter((row) => row.kind === "isolated");
   const cumulativeBase = cumulative[0]?.log_loss ?? 0;
+  const cvEdge = cv.elo_only.log_loss - cv.xgboost.log_loss;
+  const pooledEdge = forward.pooled.elo_only.log_loss - forward.pooled.model.log_loss;
+  const formRow = cumulative.find((row) => row.subset === "elo+form");
+  const xgRow = cumulative.find((row) => row.subset === "elo+form+xg");
+  const xgOnTop =
+    formRow && xgRow ? formRow.log_loss - xgRow.log_loss : null;
 
   const forwardRows = [
     ...Object.entries(forward.by_season).map(([season, block]) => ({
@@ -100,9 +106,9 @@ export function Credibility() {
           </table>
         </div>
         <p className="card-note">
-          The forest beats the rating baseline by 0.0034 of log loss. The
-          baseline wins on ROC-AUC. With 91 positives, that is a small edge, not
-          a coronation.
+          The forest beats the rating baseline by {cvEdge.toFixed(4)} of log
+          loss. The baseline wins on ROC-AUC. With {cv.n_positives} positives,
+          that is a small edge, not a coronation.
         </p>
       </article>
 
@@ -142,9 +148,9 @@ export function Credibility() {
         </div>
         <p className="card-note">
           The model wins 2024/25, loses 2025/26, and wins pooled. With three
-          positive cases, the pooled edge of 0.015 is not statistically
-          meaningful. This table is the project&apos;s credibility test, not its
-          victory lap.
+          positive cases, the pooled edge of {pooledEdge.toFixed(3)} is not
+          statistically meaningful. This table is the project&apos;s credibility
+          test, not its victory lap.
         </p>
       </article>
 
@@ -183,9 +189,10 @@ export function Credibility() {
         </div>
         <p className="card-note">
           Market value is the only block with a real marginal gain. Once seven
-          corrupt xG cells are removed, expected goals adds 0.0002 on top of
-          form — form already contains goal difference, and xGD tracks it at
-          0.92. Manager stability makes the model worse and is excluded.
+          corrupt xG cells are removed, expected goals adds{" "}
+          {xgOnTop === null ? "—" : xgOnTop.toFixed(4)} on top of form — form
+          already contains goal difference, and xGD tracks it at 0.92. Manager
+          stability makes the model worse and is excluded.
         </p>
       </article>
 

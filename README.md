@@ -77,7 +77,7 @@ Isolated blocks tell the same story in reverse:
 | Managerial stability | 0.3146 | **no signal** |
 
 **The honest reading, revised after the xG fix:** once the seven corrupt xG cells are gone,
-the expected-goals block adds almost nothing on top of form — **0.0002 of log loss**. That
+the expected-goals block adds almost nothing on top of form — **0.0003 of log loss**. That
 is not a mistake in the model. Form already contains goal difference, and xGD per game
 tracks goal difference at 0.92; the block is largely re-measuring something the model
 already has. xG's earlier, larger contribution was being manufactured by the corrupted

@@ -14,6 +14,9 @@ export default function Page() {
   const ring = (readiness.readiness / 100) * RING;
   const dash = Number(ring.toFixed(2));
   const circumference = Number(RING.toFixed(2));
+  const eloToTen = readiness.sensitivity.find(
+    (row) => row.feature === "elo_start" && row.target === 0.1
+  );
 
   return (
     <>
@@ -69,7 +72,7 @@ export default function Page() {
                 />
                 <Stat
                   label="Elo to the 10% line"
-                  value="+40"
+                  value={eloToTen ? `+${Math.round(eloToTen.delta)}` : "—"}
                   hint="via the index"
                   tone="gold"
                 />
@@ -101,7 +104,10 @@ export default function Page() {
               <p className="hero-dial-caption">
                 Title Readiness Index
                 <br />
-                <span>logistic · four levers · LOO log loss 0.1636</span>
+                <span>
+                  logistic · four levers · LOO log loss{" "}
+                  {readiness.index.metrics.log_loss.toFixed(4)}
+                </span>
               </p>
             </div>
           </section>
