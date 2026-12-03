@@ -5,6 +5,7 @@
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![Tests](https://img.shields.io/badge/tests-46%20passing-2ea043)](#tests)
+[![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-milestones%201--5-6f42c1)](#roadmap)
 
 Manchester United last won the Premier League in 2012/13. Every summer since, the club has been "one transfer window away". This project replaces that story with a measurement: **where United are, how far the gap is, and what would have to change to close it.**
@@ -27,6 +28,10 @@ It is not a prediction of *who* wins. It is a simulator, a readiness index, and 
 | What are the contention-band odds? | **0.3%** — the band is 2.05 points per game (≈78 points) |
 | What is the closest lever? | **+40 Elo** for a 10% band probability, according to the index |
 | What if rivals react? | **+200 Elo alone = 32.5%** title odds; **with the top six also +100 = 5.3%** |
+
+![The Gap to Glory dashboard](docs/dashboard.png)
+
+*The static dashboard: the Readiness Lab, the sensitivity table, the rival surface, and the evidence page. No Python backend.*
 
 The headline is not "United will win in year X". It is:
 
@@ -385,6 +390,12 @@ dashboard/                   static Next.js export (no live Python)
 - Fan chart of P(title) by season, 2026/27 → 2033/34
 - Wire the dashboard to a scheduled refresh so the 2026/27 snapshot stays current
 - Replace the single Elo bridge with net transfer spend, so the money axis is a flow rather than a stock
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).
 
 ---
 
