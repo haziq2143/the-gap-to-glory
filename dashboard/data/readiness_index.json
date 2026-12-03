@@ -1,0 +1,432 @@
+{
+  "club": "man_united",
+  "season": "2026-27",
+  "elo": 1666.8108906896732,
+  "readiness": 7.836523917373091,
+  "probability": 0.07836523917373091,
+  "readiness_start": 11.106533213245289,
+  "probability_start": 0.11106533213245288,
+  "row": {
+    "elo_start": 1666.8108906896732,
+    "ppg_prev": 1.868421052631579,
+    "gd_pg_prev": 0.5,
+    "position_prev": 3.0,
+    "delta_ppg": 0.763157894736842,
+    "promoted": 0.0,
+    "xgf_pg_prev": 1.899693947368421,
+    "xga_pg_prev": 1.3231953684210527,
+    "xgd_pg_prev": 0.5764985789473682,
+    "squad_value_rel_prev": 1.3572756966258772,
+    "squad_value_log_prev": 20.399933559758495
+  },
+  "row_start": {
+    "elo_start": 1724.6366130348313,
+    "ppg_prev": 1.868421052631579,
+    "gd_pg_prev": 0.5,
+    "position_prev": 3.0,
+    "delta_ppg": 0.763157894736842,
+    "promoted": 0.0,
+    "xgf_pg_prev": 1.899693947368421,
+    "xga_pg_prev": 1.3231953684210527,
+    "xgd_pg_prev": 0.5764985789473682,
+    "squad_value_rel_prev": 1.3572756966258772,
+    "squad_value_log_prev": 20.399933559758495
+  },
+  "index": {
+    "features": [
+      "elo_start",
+      "xgd_pg_prev",
+      "log_squad_value_rel_prev",
+      "promoted"
+    ],
+    "coefficients": {
+      "elo_start": 0.8188275593554547,
+      "xgd_pg_prev": 0.667740525398948,
+      "log_squad_value_rel_prev": 0.6727253363677185,
+      "promoted": -0.17442983691456748
+    },
+    "weights": {
+      "elo_start": 0.35086746319883566,
+      "xgd_pg_prev": 0.28612669608508073,
+      "log_squad_value_rel_prev": 0.28826268669648,
+      "promoted": 0.07474315401960367
+    },
+    "intercept": -3.6869739945785343,
+    "metrics": {
+      "log_loss": 0.1635761492012449,
+      "brier": 0.04714495010363644,
+      "pr_auc": 0.7382126139973003,
+      "roc_auc": 0.9421858243151018,
+      "n_observations": 880,
+      "n_positives": 91,
+      "C": 0.1,
+      "sign_stability": {
+        "elo_start": 1.0,
+        "xgd_pg_prev": 1.0,
+        "log_squad_value_rel_prev": 1.0,
+        "promoted": 1.0
+      },
+      "min_sign_stability": 1.0,
+      "unstable_features": []
+    },
+    "bounds": {
+      "elo_start": [
+        1346.197910144803,
+        1947.9743858742975
+      ],
+      "xgd_pg_prev": [
+        -0.9781750789473684,
+        2.0939257868421053
+      ],
+      "log_squad_value_rel_prev": [
+        0.20979584325832934,
+        11.529537129537129
+      ],
+      "promoted": [
+        0.0,
+        1.0
+      ]
+    },
+    "log_features": {
+      "log_squad_value_rel_prev": "squad_value_rel_prev"
+    },
+    "scaler": {
+      "mean": [
+        1594.6398040245208,
+        0.0905078568905839,
+        0.2558740842881894,
+        0.13863636363636364
+      ],
+      "scale": [
+        123.0288273971488,
+        0.5208895817497591,
+        0.6826566770425455,
+        0.3455666684071969
+      ]
+    },
+    "imputer": {
+      "statistics": [
+        1564.661868808719,
+        -0.02023417236842104,
+        0.11541571230923034,
+        0.0
+      ]
+    }
+  },
+  "contributions": [
+    {
+      "feature": "xgd_pg_prev",
+      "value": 0.5764985789473682,
+      "z": 0.9330014250318784,
+      "coefficient": 0.667740525398948,
+      "log_odds": 0.6230028617487537,
+      "share": 0.5097366138944786
+    },
+    {
+      "feature": "elo_start",
+      "value": 1666.8108906896732,
+      "z": 0.5866193167246669,
+      "coefficient": 0.8188275593554547,
+      "log_odds": 0.4803400633844235,
+      "share": 0.3930109032567779
+    },
+    {
+      "feature": "promoted",
+      "value": 0.0,
+      "z": -0.40118557809806504,
+      "coefficient": -0.17442983691456748,
+      "log_odds": 0.06997873496012195,
+      "share": 0.057256114848437276
+    },
+    {
+      "feature": "log_squad_value_rel_prev",
+      "value": 1.3572756966258772,
+      "z": 0.07266528529703078,
+      "coefficient": 0.6727253363677185,
+      "log_odds": 0.04888377849370126,
+      "share": 0.03999636800030616
+    }
+  ],
+  "sensitivity": [
+    {
+      "feature": "elo_start",
+      "target": 0.1,
+      "current": 1666.8108906896732,
+      "required": 1707.0093691056181,
+      "delta": 40.19847841594492,
+      "reachable": true
+    },
+    {
+      "feature": "elo_start",
+      "target": 0.25,
+      "current": 1666.8108906896732,
+      "required": 1872.075847504719,
+      "delta": 205.2649568150457,
+      "reachable": true
+    },
+    {
+      "feature": "elo_start",
+      "target": 0.5,
+      "current": 1666.8108906896732,
+      "required": 2037.1423259038195,
+      "delta": 370.33143521414627,
+      "reachable": false
+    },
+    {
+      "feature": "xgd_pg_prev",
+      "target": 0.1,
+      "current": 0.5764985789473682,
+      "required": 0.7852037059249034,
+      "delta": 0.20870512697753518,
+      "reachable": true
+    },
+    {
+      "feature": "xgd_pg_prev",
+      "target": 0.25,
+      "current": 0.5764985789473682,
+      "required": 1.6422067988666975,
+      "delta": 1.0657082199193293,
+      "reachable": true
+    },
+    {
+      "feature": "xgd_pg_prev",
+      "target": 0.5,
+      "current": 0.5764985789473682,
+      "required": 2.499209891808492,
+      "delta": 1.9227113128611237,
+      "reachable": false
+    },
+    {
+      "feature": "log_squad_value_rel_prev",
+      "target": 0.1,
+      "current": 1.3572756966258772,
+      "required": 1.7806406508348063,
+      "delta": 0.42336495420892906,
+      "reachable": true
+    },
+    {
+      "feature": "log_squad_value_rel_prev",
+      "target": 0.25,
+      "current": 1.3572756966258772,
+      "required": 5.42926707940289,
+      "delta": 4.0719913827770124,
+      "reachable": true
+    },
+    {
+      "feature": "log_squad_value_rel_prev",
+      "target": 0.5,
+      "current": 1.3572756966258772,
+      "required": 16.55412112807179,
+      "delta": 15.196845431445915,
+      "reachable": false
+    }
+  ],
+  "elo_scenarios": [
+    {
+      "elo_boost": -100.0,
+      "elo": 1566.8108906896732,
+      "mean_points": 46.41849899291992,
+      "ppg": 1.2215394973754883,
+      "p_band": 0.0,
+      "p_champion": 0.0
+    },
+    {
+      "elo_boost": -50.0,
+      "elo": 1616.8108906896732,
+      "mean_points": 51.861000061035156,
+      "ppg": 1.3647631406784058,
+      "p_band": 0.00125,
+      "p_champion": 0.0005
+    },
+    {
+      "elo_boost": 0.0,
+      "elo": 1666.8108906896732,
+      "mean_points": 57.316749572753906,
+      "ppg": 1.5083354711532593,
+      "p_band": 0.00325,
+      "p_champion": 0.00125
+    },
+    {
+      "elo_boost": 50.0,
+      "elo": 1716.8108906896732,
+      "mean_points": 62.85100173950195,
+      "ppg": 1.6539736986160278,
+      "p_band": 0.02825,
+      "p_champion": 0.01175
+    },
+    {
+      "elo_boost": 100.0,
+      "elo": 1766.8108906896732,
+      "mean_points": 68.62374877929688,
+      "ppg": 1.8058881759643555,
+      "p_band": 0.12725,
+      "p_champion": 0.05325
+    },
+    {
+      "elo_boost": 150.0,
+      "elo": 1816.8108906896732,
+      "mean_points": 74.04374694824219,
+      "ppg": 1.9485197067260742,
+      "p_band": 0.31625,
+      "p_champion": 0.14275
+    },
+    {
+      "elo_boost": 200.0,
+      "elo": 1866.8108906896732,
+      "mean_points": 79.16374969482422,
+      "ppg": 2.083256483078003,
+      "p_band": 0.5995,
+      "p_champion": 0.3245
+    },
+    {
+      "elo_boost": 250.0,
+      "elo": 1916.8108906896732,
+      "mean_points": 84.22675323486328,
+      "ppg": 2.216493606567383,
+      "p_band": 0.84325,
+      "p_champion": 0.55925
+    }
+  ],
+  "league": [
+    {
+      "club": "arsenal",
+      "elo": 1866.6106587978834,
+      "readiness": 54.09473268710063,
+      "probability": 0.5409473268710063,
+      "promoted": 0
+    },
+    {
+      "club": "man_city",
+      "elo": 1866.3517224693346,
+      "readiness": 42.613879512675624,
+      "probability": 0.42613879512675623,
+      "promoted": 0
+    },
+    {
+      "club": "liverpool",
+      "elo": 1744.5796703050112,
+      "readiness": 12.714226277740387,
+      "probability": 0.12714226277740387,
+      "promoted": 0
+    },
+    {
+      "club": "chelsea",
+      "elo": 1645.7730761069079,
+      "readiness": 7.884699156095073,
+      "probability": 0.07884699156095074,
+      "promoted": 0
+    },
+    {
+      "club": "man_united",
+      "elo": 1666.8108906896732,
+      "readiness": 7.836523917373091,
+      "probability": 0.07836523917373091,
+      "promoted": 0
+    },
+    {
+      "club": "bournemouth",
+      "elo": 1679.5386641587359,
+      "readiness": 4.5357821747298,
+      "probability": 0.045357821747297994,
+      "promoted": 0
+    },
+    {
+      "club": "brighton",
+      "elo": 1700.1783977079353,
+      "readiness": 3.9796350349524285,
+      "probability": 0.039796350349524286,
+      "promoted": 0
+    },
+    {
+      "club": "aston_villa",
+      "elo": 1681.1539674275102,
+      "readiness": 3.521055437412654,
+      "probability": 0.03521055437412654,
+      "promoted": 0
+    },
+    {
+      "club": "newcastle",
+      "elo": 1617.3341872048436,
+      "readiness": 3.1124044261650345,
+      "probability": 0.031124044261650344,
+      "promoted": 0
+    },
+    {
+      "club": "brentford",
+      "elo": 1650.9504332397682,
+      "readiness": 2.8445996027352427,
+      "probability": 0.028445996027352427,
+      "promoted": 0
+    },
+    {
+      "club": "crystal_palace",
+      "elo": 1561.1771249020585,
+      "readiness": 1.534335014279211,
+      "probability": 0.01534335014279211,
+      "promoted": 0
+    },
+    {
+      "club": "tottenham",
+      "elo": 1556.14887995638,
+      "readiness": 1.4253280236732242,
+      "probability": 0.014253280236732242,
+      "promoted": 0
+    },
+    {
+      "club": "leeds",
+      "elo": 1601.8457086968253,
+      "readiness": 1.341979558500586,
+      "probability": 0.01341979558500586,
+      "promoted": 0
+    },
+    {
+      "club": "nottm_forest",
+      "elo": 1590.4173476510716,
+      "readiness": 1.1239128236203215,
+      "probability": 0.011239128236203214,
+      "promoted": 0
+    },
+    {
+      "club": "everton",
+      "elo": 1597.2799056912659,
+      "readiness": 1.0528988893256563,
+      "probability": 0.010528988893256564,
+      "promoted": 0
+    },
+    {
+      "club": "fulham",
+      "elo": 1589.2482989484556,
+      "readiness": 0.8546861229279938,
+      "probability": 0.008546861229279938,
+      "promoted": 0
+    },
+    {
+      "club": "hull",
+      "elo": 1479.168616266787,
+      "readiness": 0.5648701897610523,
+      "probability": 0.005648701897610523,
+      "promoted": 1
+    },
+    {
+      "club": "sunderland",
+      "elo": 1528.845494936909,
+      "readiness": 0.46206194920383503,
+      "probability": 0.0046206194920383505,
+      "promoted": 0
+    },
+    {
+      "club": "coventry",
+      "elo": 1436.8049293872566,
+      "readiness": 0.426678188515943,
+      "probability": 0.00426678188515943,
+      "promoted": 1
+    },
+    {
+      "club": "ipswich",
+      "elo": 1431.3248722177736,
+      "readiness": 0.4114592436779503,
+      "probability": 0.004114592436779503,
+      "promoted": 1
+    }
+  ]
+}

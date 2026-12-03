@@ -238,6 +238,9 @@ class ReadinessIndex:
         return frame
 
     def to_dict(self) -> dict:
+        # The scaler and imputer statistics are exported so the dashboard can
+        # recompute the score for arbitrary lever values without a Python
+        # server. They are in feature order, after the log transform.
         return {
             "features": self.features,
             "coefficients": {f: float(c) for f, c in self.coefficients.items()},
@@ -246,6 +249,16 @@ class ReadinessIndex:
             "metrics": self.metrics,
             "bounds": {f: [float(a), float(b)] for f, (a, b) in self.bounds.items()},
             "log_features": dict(LOG_FEATURES),
+            "scaler": {
+                "mean": [float(v) for v in self.scaler.mean_],
+                "scale": [float(v) for v in self.scaler.scale_],
+            },
+            "imputer": {
+                "statistics": [
+                    float(v) if v is not None and not np.isnan(v) else None
+                    for v in self.imputer.statistics_
+                ]
+            },
         }
 
 

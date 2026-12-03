@@ -5,11 +5,12 @@
 Not a prediction of *who* wins. A measurement of *how far away* a title is, and of what
 would have to change to close the gap.
 
-> **Status:** milestones 1–4 complete — the simulation spine, the modelling layer, the
-> Title Readiness Index, and the rival-response surface all run end-to-end, with nested
-> cross-validation, a feature ablation, a genuine forward test on seasons the model never
-> saw, and closed-form sensitivity for "what would have to be true". The Next.js dashboard
-> is next.
+> **Status:** milestones 1–5 complete — the simulation spine, the modelling layer, the
+> Title Readiness Index, the rival-response surface, and the Next.js dashboard. The whole
+> pipeline runs end-to-end, with nested cross-validation, a feature ablation, a genuine
+> forward test on seasons the model never saw, and closed-form sensitivity for "what would
+> have to be true". The dashboard is a static export: it recomputes the index in the browser
+> and reads a pre-computed response surface, so it needs no live Python backend.
 
 ---
 
@@ -255,6 +256,48 @@ a transfer window into a single number; the goal model explains 18% of match-lev
 and the top-six set is chosen by current rating, not by reputation — Chelsea and Newcastle
 are outside it on this snapshot, Brighton and Bournemouth are inside.
 
+### 6. The dashboard (milestone 5)
+
+The dashboard turns the three numbers into something you can push on. It is a **static
+Next.js export**: no Python process, no API, no database. Everything it shows was computed
+by the pipeline and copied into `dashboard/data/`.
+
+| Section | What it does | Where the numbers come from |
+|---------|--------------|-----------------------------|
+| Readiness Lab | Sliders for the four levers; the score is recomputed in the browser | `readiness_index.json` (coefficients, scaler mean/scale, imputer statistics) |
+| Sensitivity | The closed-form "what would have to be true" table | `readiness_index.json` |
+| Rival response | United gain × rival gain heatmap, `top6` and `all` modes | `response_surface.json` (154 simulated cells) |
+| Evidence | Nested CV, forward test, ablation | `cv_metrics.json`, `forward_metrics.json`, `ablation.json` |
+| League table | The same index applied to all twenty clubs | `readiness_index.json` |
+
+The lab is not a lookup table. The Python fit exports the standardisation statistics, and
+`lib/index-model.ts` reproduces the scoring and the closed-form inversion exactly, so a
+slider at Elo 1900 returns the same 28.6 the CLI does. The surface *is* a lookup: the
+simulator is too slow to run per drag, so the 154 cells are pre-simulated and the UI
+interpolates bilinearly between them. Sliders snap to the 25-Elo grid, so the displayed
+number is always a simulated cell, never an interpolated guess.
+
+Two honesty rules are built into the page rather than left to the reader:
+
+* **The index and the simulator are never averaged.** They disagree on level (7.8% vs
+  0.3% at Elo 1667) because one is a decomposition and the other is a forecast. The page
+  shows both and says which is which.
+* **The uniform-response case is shown, not hidden.** Switching the surface to "all
+  nineteen" produces a perfect diagonal, and the footnote explains why that is the model
+  working as intended rather than a broken chart.
+
+```bash
+cd dashboard
+npm install
+npm run dev        # http://localhost:3000, predev copies fresh JSON from data/outputs
+npm run build      # static export to dashboard/out/
+```
+
+`npm run build` runs `scripts/sync-data.mjs` first, which copies the Python outputs into
+`dashboard/data/` and converts `ablation.csv` to JSON. Those JSON files are committed, so a
+clean checkout can build the dashboard without running the Python pipeline. Deploy the
+contents of `dashboard/out/` to any static host.
+
 ## Data
 
 | Source | Covers | Used for |
@@ -383,6 +426,13 @@ src/gap2glory/
   cli.py                     command line entry point
 config/club_aliases.csv      source-specific club names → canonical ids
 tests/                       46 tests; unit tests run without any downloaded data
+
+dashboard/                   static Next.js export (no live Python)
+  app/                       page composition, theme, layout
+  components/                readiness lab, rival surface, evidence, league table
+  lib/                       typed data loaders, index port, bilinear surface sampler
+  data/                      committed JSON produced by the Python pipeline
+  scripts/sync-data.mjs      data/outputs → dashboard/data
 ```
 
 ## Usage
@@ -409,6 +459,13 @@ python -m gap2glory simulate --season 2024-25 --from-season 2023-24
 
 ```bash
 pytest -q
+```
+
+```bash
+cd dashboard
+npm install
+npm run dev          # http://localhost:3000
+npm run build        # static export to dashboard/out/
 ```
 
 ## The simulation spine (milestone 1)
@@ -438,12 +495,18 @@ entering it.
 
 ## Roadmap
 
-**Milestone 3 — the product**
-- Next.js dashboard consuming pre-computed JSON (no live Python backend)
-- Title Readiness Index with *fitted* weights and a sensitivity report
-- What-if simulator driven by a pre-computed response surface, not live simulation
-- "Rival response" toggle: a transfer only helps relative to what everyone else spends
+**Shipped (milestones 1–5)**
+- Elo → goal model → Monte Carlo spine with a rolling-origin backtest
+- Nested-CV contention classifier, feature ablation, honest forward test
+- Title Readiness Index with fitted weights, decomposition and sensitivity
+- What-if response surface with a rival-response toggle
+- Static Next.js dashboard consuming pre-computed JSON (no live Python backend)
+
+**Next**
 - Fan chart of P(title) by season, 2026/27 → 2033/34
+- Wire the dashboard to a scheduled refresh so the 2026/27 snapshot stays current
+- Replace the single Elo bridge with net transfer spend, so the money axis is a flow
+  rather than a stock
 
 ## Known limitations
 
@@ -457,4 +520,5 @@ entering it.
 * Promoted teams enter the simulation at the league's bottom Elo, not with a
   Championship-derived prior.
 * The 2026/27 archive is a snapshot (8 matches); the live state will drift until the
-  dashboard is wired to a refresh.
+  dashboard is wired to a scheduled refresh. Rebuilding `dashboard/data` by hand is the
+  current update path.
