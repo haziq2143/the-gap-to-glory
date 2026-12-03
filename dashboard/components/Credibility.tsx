@@ -6,12 +6,12 @@ const ABLATION_LABELS: Record<string, string> = {
   elo: "Elo",
   "elo+form": "+ form",
   "elo+form+xg": "+ expected goals",
-  "elo+form+xg+market": "+ market value",
-  all: "+ manager stability",
-  "only form": "Form only",
-  "only xg": "xG only",
-  "only market": "Market value only",
-  "only managers": "Manager stability only",
+  "elo+form+xg+market": "+ nilai pasar",
+  all: "+ stabilitas manajer",
+  "only form": "Hanya form",
+  "only xg": "Hanya xG",
+  "only market": "Hanya nilai pasar",
+  "only managers": "Hanya stabilitas manajer",
 };
 
 function best(values: number[], mode: "min" | "max"): number {
@@ -33,8 +33,8 @@ function MetricCells({ row, bestLogLoss }: { row: Metrics; bestLogLoss: number }
 
 export function Credibility() {
   const cvRows = [
-    { label: "XGBoost (11 features)", metrics: cv.xgboost },
-    { label: "Elo-only logistic", metrics: cv.elo_only },
+    { label: "XGBoost (11 fitur)", metrics: cv.xgboost },
+    { label: "Logistik hanya-Elo", metrics: cv.elo_only },
     { label: "Base rate", metrics: cv.prior_only },
   ];
   const cvBest = best(cvRows.map((row) => row.metrics.log_loss), "min");
@@ -78,10 +78,10 @@ export function Credibility() {
     <div className="credibility">
       <article className="card">
         <header className="card-head">
-          <h3>Leave-one-season-out CV</h3>
+          <h3>CV leave-one-season-out</h3>
           <p>
-            {cv.n_observations} club-seasons · {cv.n_positives} contenders ·{" "}
-            {cv.n_seasons} seasons
+            {cv.n_observations} club-season · {cv.n_positives} kontender ·{" "}
+            {cv.n_seasons} musim
           </p>
         </header>
         <div className="table-wrap">
@@ -106,26 +106,26 @@ export function Credibility() {
           </table>
         </div>
         <p className="card-note">
-          The forest beats the rating baseline by {cvEdge.toFixed(4)} of log
-          loss. The baseline wins on ROC-AUC. With {cv.n_positives} positives,
-          that is a small edge, not a coronation.
+          XGBoost mengalahkan baseline rating sebesar {cvEdge.toFixed(4)} log
+          loss. Baseline menang di ROC-AUC. Dengan {cv.n_positives} positif, itu
+          keunggulan kecil, bukan penobatan.
         </p>
       </article>
 
       <article className="card">
         <header className="card-head">
           <h3>Forward test</h3>
-          <p>Trained through 2023/24, scored on two unseen seasons</p>
+          <p>Dilatih sampai 2023/24, diuji pada dua musim yang belum terlihat</p>
         </header>
         <div className="table-wrap">
           <table className="data-table compact">
             <thead>
               <tr>
-                <th>Season</th>
+                <th>Musim</th>
                 <th className="num">Pos.</th>
                 <th className="num">XGB</th>
                 <th className="num">Elo</th>
-                <th className="num">Base</th>
+                <th className="num">Dasar</th>
               </tr>
             </thead>
             <tbody>
@@ -147,23 +147,23 @@ export function Credibility() {
           </table>
         </div>
         <p className="card-note">
-          The model wins 2024/25, loses 2025/26, and wins pooled. With three
-          positive cases, the pooled edge of {pooledEdge.toFixed(3)} is not
-          statistically meaningful. This table is the project&apos;s credibility
-          test, not its victory lap.
+          Model menang di 2024/25, kalah di 2025/26, dan menang secara gabungan.
+          Dengan tiga kasus positif, keunggulan gabungan {pooledEdge.toFixed(3)}{" "}
+          tidak signifikan secara statistik. Tabel ini adalah uji kredibilitas
+          proyek, bukan lap kemenangan.
         </p>
       </article>
 
       <article className="card">
         <header className="card-head">
-          <h3>Feature-block ablation</h3>
-          <p>Nested CV; each block added on top of the previous one</p>
+          <h3>Ablasi blok fitur</h3>
+          <p>Nested CV; setiap blok ditambahkan di atas blok sebelumnya</p>
         </header>
         <div className="table-wrap">
           <table className="data-table compact">
             <thead>
               <tr>
-                <th>Features</th>
+                <th>Fitur</th>
                 <th className="num">Log loss</th>
                 <th className="num">Δ vs Elo</th>
                 <th className="num">PR-AUC</th>
@@ -188,25 +188,25 @@ export function Credibility() {
           </table>
         </div>
         <p className="card-note">
-          Market value is the only block with a real marginal gain. Once seven
-          corrupt xG cells are removed, expected goals adds{" "}
-          {xgOnTop === null ? "—" : xgOnTop.toFixed(4)} on top of form — form
-          already contains goal difference, and xGD tracks it at 0.92. Manager
-          stability makes the model worse and is excluded.
+          Nilai pasar adalah satu-satunya blok dengan keuntungan marginal nyata.
+          Setelah tujuh sel xG rusak dihapus, expected goals menambah{" "}
+          {xgOnTop === null ? "—" : xgOnTop.toFixed(4)} di atas form — form sudah
+          mengandung selisih gol, dan xGD mengikutinya di 0.92. Stabilitas
+          manajer membuat model lebih buruk dan dikeluarkan.
         </p>
       </article>
 
       <article className="card">
         <header className="card-head">
-          <h3>Each block on its own</h3>
-          <p>Same nested CV, no other features available</p>
+          <h3>Setiap blok sendirian</h3>
+          <p>Nested CV yang sama, tanpa fitur lain</p>
         </header>
         <div className="table-wrap">
           <table className="data-table compact">
             <thead>
               <tr>
-                <th>Block</th>
-                <th className="num">Features</th>
+                <th>Blok</th>
+                <th className="num">Fitur</th>
                 <th className="num">Log loss</th>
                 <th className="num">PR-AUC</th>
               </tr>
@@ -226,8 +226,8 @@ export function Credibility() {
           </table>
         </div>
         <p className="card-note">
-          Manager stability alone is barely better than a coin flip. A feature
-          being interesting is not evidence that it predicts anything.
+          Stabilitas manajer sendirian hampir tidak lebih baik dari koin. Sebuah
+          fitur yang menarik bukan bukti bahwa ia memprediksi sesuatu.
         </p>
       </article>
     </div>

@@ -15,14 +15,14 @@ const PRESETS: Array<{
 }> = [
   { label: "Ceteris paribus", united: 0, rival: 0 },
   { label: "United +200", united: 200, rival: 0 },
-  { label: "Both +100", united: 100, rival: 100 },
-  { label: "United +200, rivals +100", united: 200, rival: 100 },
-  { label: "United +250, rivals +150", united: 250, rival: 150 },
+  { label: "Keduanya +100", united: 100, rival: 100 },
+  { label: "United +200, rival +100", united: 200, rival: 100 },
+  { label: "United +250, rival +150", united: 250, rival: 150 },
 ];
 
 function points(value: number): string {
   const p = value * 100;
-  return `${p > 0 ? "+" : ""}${p.toFixed(1)} pts`;
+  return `${p > 0 ? "+" : ""}${p.toFixed(1)} poin`;
 }
 
 export function RivalSurface() {
@@ -50,26 +50,26 @@ export function RivalSurface() {
   return (
     <div className="surface">
       <div className="surface-controls">
-        <div className="segmented" role="group" aria-label="Rival set">
+        <div className="segmented" role="group" aria-label="Set rival">
           <button
             type="button"
             className={mode === "top6" ? "active" : ""}
             onClick={() => setMode("top6")}
           >
-            Top six rivals
+            Enam rival teratas
           </button>
           <button
             type="button"
             className={mode === "all" ? "active" : ""}
             onClick={() => setMode("all")}
           >
-            All nineteen
+            Sembilan belas klub
           </button>
         </div>
 
         <label className="slider">
           <span className="slider-top">
-            <span className="slider-label">United&apos;s Elo gain</span>
+            <span className="slider-label">Kenaikan Elo United</span>
             <span className="slider-value">+{unitedBoost}</span>
           </span>
           <input
@@ -78,14 +78,14 @@ export function RivalSurface() {
             max={250}
             step={25}
             value={unitedBoost}
-            aria-label="United Elo gain"
+            aria-label="Kenaikan Elo United"
             onChange={(event) => setUnitedBoost(Number(event.target.value))}
           />
         </label>
 
         <label className="slider">
           <span className="slider-top">
-            <span className="slider-label">Rivals&apos; Elo gain</span>
+            <span className="slider-label">Kenaikan Elo rival</span>
             <span className="slider-value">+{rivalBoost}</span>
           </span>
           <input
@@ -94,7 +94,7 @@ export function RivalSurface() {
             max={150}
             step={25}
             value={rivalBoost}
-            aria-label="Rival Elo gain"
+            aria-label="Kenaikan Elo rival"
             onChange={(event) => setRivalBoost(Number(event.target.value))}
           />
         </label>
@@ -114,7 +114,7 @@ export function RivalSurface() {
 
         <div className="rival-list">
           <p className="mini-head">
-            Responding clubs ({rivals.length})
+            Klub yang merespons ({rivals.length})
           </p>
           <div className="chips">
             {rivals.map((rival) => (
@@ -129,41 +129,41 @@ export function RivalSurface() {
       <div className="surface-output">
         <div className="surface-headline">
           <div>
-            <p className="stat-label">P(Premier League title)</p>
+            <p className="stat-label">P(gelar Premier League)</p>
             <p className="surface-big">{pct(cell.p_champion)}</p>
             <p className="surface-sub">
-              with rivals at +{rivalBoost} · no response would be{" "}
+              dengan rival di +{rivalBoost} · tanpa respons menjadi{" "}
               {pct(base.p_champion)}
             </p>
           </div>
           <div className={`surface-cost ${responseCost < -0.005 ? "bad" : ""}`}>
-            <span className="cost-label">Cost of the response</span>
+            <span className="cost-label">Biaya respons rival</span>
             <span className="cost-value">{points(responseCost)}</span>
           </div>
         </div>
 
         <div className="surface-stats">
           <div>
-            <span className="mini-label">P(contention band)</span>
+            <span className="mini-label">P(band kontensi)</span>
             <strong>{pct(cell.p_band)}</strong>
           </div>
           <div>
-            <span className="mini-label">P(top four)</span>
+            <span className="mini-label">P(empat besar)</span>
             <strong>{pct(cell.p_top4)}</strong>
           </div>
           <div>
-            <span className="mini-label">Mean points</span>
+            <span className="mini-label">Rata-rata poin</span>
             <strong>{cell.mean_points.toFixed(1)}</strong>
           </div>
           <div>
-            <span className="mini-label">Implied PPG</span>
+            <span className="mini-label">PPG tersirat</span>
             <strong>{cell.ppg.toFixed(2)}</strong>
           </div>
         </div>
 
         <div className="heatmap-block">
           <div className="heatmap-title">
-            <span>P(title) by United gain (rows) and rival gain (columns)</span>
+            <span>P(gelar) menurut kenaikan United (baris) dan kenaikan rival (kolom)</span>
             <span className="heatmap-legend">
               <span>0%</span>
               <span className="legend-bar" aria-hidden="true" />
@@ -196,9 +196,9 @@ export function RivalSurface() {
                       key={`${row}-${column}`}
                       className={`heat-cell ${selected ? "selected" : ""}`}
                       style={{ background: heatColor(value.p_champion, MAX_HEAT) }}
-                      title={`United +${row}, rivals +${column}: ${pct(
+                      title={`United +${row}, rival +${column}: ${pct(
                         value.p_champion
-                      )} title, ${pct(value.p_band)} band`}
+                      )} gelar, ${pct(value.p_band)} band`}
                     >
                       {value.p_champion >= 0.01
                         ? `${Math.round(value.p_champion * 100)}`
@@ -210,27 +210,28 @@ export function RivalSurface() {
             ))}
           </div>
           <p className="heat-axis-label">
-            Rivals&apos; Elo gain → &nbsp;·&nbsp; United&apos;s Elo gain ↓
+            Kenaikan Elo rival → &nbsp;·&nbsp; Kenaikan Elo United ↓
           </p>
         </div>
 
         <p className="footnote">
           {mode === "top6" ? (
             <>
-              A +200 gain is worth {pct(exampleNoResponse.p_champion)} if nobody
-              reacts, and {pct(exampleResponse.p_champion)} once the six rivals
-              add +100 of their own. The rival response erases most of the
-              transfer.
+              Kenaikan +200 bernilai {pct(exampleNoResponse.p_champion)} jika
+              tidak ada yang bereaksi, dan {pct(exampleResponse.p_champion)}{" "}
+              setelah enam rival menambah +100 mereka sendiri. Respons rival
+              menghapus sebagian besar transfer itu.
             </>
           ) : (
             <>
-              A uniform rise for every rival is mathematically the same league as
-              no rise at all: the model sees only Elo <em>differences</em>, so
-              this surface is a perfect diagonal. That is the point of the
-              toggle, not a bug.
+              Kenaikan seragam untuk setiap rival secara matematis sama dengan
+              liga tanpa kenaikan: model hanya melihat <em>selisih</em> Elo, jadi
+              permukaan ini adalah diagonal sempurna. Itu justru inti dari
+              toggle ini, bukan bug.
             </>
           )}{" "}
-          Every cell uses the same random seed, so cells differ only by ratings.
+          Setiap sel memakai random seed yang sama, jadi sel hanya berbeda
+          karena rating.
         </p>
       </div>
     </div>

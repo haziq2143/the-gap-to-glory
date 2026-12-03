@@ -30,7 +30,7 @@ export function featureValue(feature: string, value: number): string {
   if (feature === "elo_start") return elo(value);
   if (feature === "xgd_pg_prev") return `${value >= 0 ? "+" : ""}${value.toFixed(2)}`;
   if (feature === "log_squad_value_rel_prev") return `${value.toFixed(2)}×`;
-  if (feature === "promoted") return value >= 0.5 ? "Yes" : "No";
+  if (feature === "promoted") return value >= 0.5 ? "Ya" : "Tidak";
   return value.toFixed(2);
 }
 

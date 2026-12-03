@@ -12,9 +12,9 @@ export function LeagueTable() {
         <thead>
           <tr>
             <th className="num">#</th>
-            <th>Club</th>
+            <th>Klub</th>
             <th className="num">Elo</th>
-            <th>Readiness</th>
+            <th>Kesiapan</th>
             <th className="num">/100</th>
           </tr>
         </thead>
@@ -26,8 +26,8 @@ export function LeagueTable() {
                 <td className="num muted">{index + 1}</td>
                 <td>
                   {clubName(row.club)}
-                  {row.promoted ? <span className="tag tag-neutral">promoted</span> : null}
-                  {united ? <span className="tag tag-hot">subject</span> : null}
+                  {row.promoted ? <span className="tag tag-neutral">promosi</span> : null}
+                  {united ? <span className="tag tag-hot">subjek</span> : null}
                 </td>
                 <td className="num">{elo(row.elo)}</td>
                 <td className="bar-cell wide">

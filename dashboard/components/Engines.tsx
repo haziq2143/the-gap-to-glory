@@ -21,12 +21,12 @@ export function Engines() {
         <table className="data-table engines-table">
           <thead>
             <tr>
-              <th>United Elo</th>
-              <th className="num">Index P(band)</th>
-              <th>Index</th>
-              <th className="num">Simulator P(band)</th>
+              <th>Elo United</th>
+              <th className="num">P(band) indeks</th>
+              <th>Indeks</th>
+              <th className="num">P(band) simulator</th>
               <th>Simulator</th>
-              <th className="num">Simulator P(title)</th>
+              <th className="num">P(gelar) simulator</th>
             </tr>
           </thead>
           <tbody>
@@ -69,20 +69,21 @@ export function Engines() {
 
       <div className="engine-notes">
         <p>
-          <strong>The simulator is the forecast.</strong> It asks: given only
-          ratings, how often does a 38-game season put this club over 2.05 PPG?
+          <strong>Simulator adalah ramalan.</strong> Ia bertanya: dengan hanya
+          rating, seberapa sering musim 38 laga menempatkan klub ini di atas 2.05
+          PPG?
         </p>
         <p>
-          <strong>The index is the decomposition.</strong> It also sees squad
-          value and chance quality, which is why it is flatter: more credit than
-          the simulator at the current rating, less at the top end. The
-          empirical base rate for clubs entering a season at Elo 1650–1700 is{" "}
-          <strong>11.6%</strong> (10 of 86), so neither engine is simply
-          &ldquo;right&rdquo;.
+          <strong>Indeks adalah dekomposisi.</strong> Ia juga melihat nilai
+          skuad dan kualitas peluang, makanya lebih datar: lebih banyak kredit
+          daripada simulator pada rating saat ini, lebih sedikit di ujung atas.
+          Base rate empiris untuk klub yang masuk musim di Elo 1650–1700 adalah{" "}
+          <strong>11.6%</strong> (10 dari 86), jadi tidak ada mesin yang sekadar
+          &ldquo;benar&rdquo;.
         </p>
         <p>
-          They are shown side by side and never averaged. A single blended
-          number would hide the disagreement rather than explain it.
+          Keduanya ditampilkan berdampingan dan tidak pernah dirata-ratakan. Satu
+          angka campuran akan menyembunyikan perbedaan alih-alih menjelaskannya.
         </p>
       </div>
     </div>

@@ -26,13 +26,13 @@ export default function Page() {
             <span className="brand-mark" aria-hidden="true" />
             The Gap to Glory
           </a>
-          <nav className="nav" aria-label="Sections">
-            <a href="#lab">Index</a>
-            <a href="#sensitivity">Inverse</a>
-            <a href="#response">Rival response</a>
-            <a href="#engines">Two engines</a>
-            <a href="#credibility">Evidence</a>
-            <a href="#league">League</a>
+          <nav className="nav" aria-label="Bagian">
+            <a href="#lab">Indeks</a>
+            <a href="#sensitivity">Invers</a>
+            <a href="#response">Respons rival</a>
+            <a href="#engines">Dua mesin</a>
+            <a href="#credibility">Bukti</a>
+            <a href="#league">Liga</a>
           </nav>
         </div>
       </header>
@@ -42,38 +42,38 @@ export default function Page() {
           <section className="hero">
             <div className="hero-copy">
               <p className="eyebrow">
-                Manchester United · {readiness.season} · eight matches played
+                Manchester United · {readiness.season} · delapan laga dimainkan
               </p>
-              <h1>Not one signing away.</h1>
+              <h1>Bukan soal satu transfer.</h1>
               <p className="lede">
-                A probabilistic answer to a question usually settled by vibes:
-                how far is Manchester United from a Premier League title, and
-                what would actually close the gap? Nine seasons of Big-5 data, a
-                nested backtest, and a simulator in which the rivals are allowed
-                to react.
+                Jawaban probabilistik untuk pertanyaan yang biasanya diputuskan
+                pakai feeling: seberapa jauh Manchester United dari gelar
+                Premier League, dan apa yang benar-benar bisa menutup jaraknya?
+                Sembilan musim data Big-5, backtest bersarang, dan simulator
+                yang membiarkan rival ikut bereaksi.
               </p>
 
               <div className="hero-stats">
                 <Stat
-                  label="Readiness today"
+                  label="Kesiapan hari ini"
                   value={`${score(readiness.readiness)}/100`}
                   hint={`Elo ${Math.round(readiness.elo)}`}
                   tone="hot"
                 />
                 <Stat
-                  label="At season start"
+                  label="Saat awal musim"
                   value={`${score(readiness.readiness_start)}/100`}
                   hint={`Elo ${Math.round(readiness.row_start.elo_start)}`}
                 />
                 <Stat
-                  label="Simulator P(title)"
+                  label="P(gelar) simulator"
                   value={pct(readiness.elo_scenarios.find((s) => s.elo_boost === 0)?.p_champion ?? 0)}
-                  hint="ratings only"
+                  hint="hanya rating"
                 />
                 <Stat
-                  label="Elo to the 10% line"
+                  label="Elo menuju garis 10%"
                   value={eloToTen ? `+${Math.round(eloToTen.delta)}` : "—"}
-                  hint="via the index"
+                  hint="lewat indeks"
                   tone="gold"
                 />
               </div>
@@ -85,7 +85,7 @@ export default function Page() {
                   viewBox="0 0 180 180"
                   className="dial dial-lg"
                   role="img"
-                  aria-label={`Title readiness ${score(readiness.readiness)} out of 100`}
+                  aria-label={`Kesiapan ${score(readiness.readiness)} dari 100`}
                 >
                   <circle className="dial-track" cx="90" cy="90" r="74" />
                   <circle
@@ -98,14 +98,14 @@ export default function Page() {
                 </svg>
                 <div className="dial-center dial-center-lg">
                   <span className="dial-number">{score(readiness.readiness)}</span>
-                  <span className="dial-unit">out of 100</span>
+                  <span className="dial-unit">dari 100</span>
                 </div>
               </div>
               <p className="hero-dial-caption">
-                Title Readiness Index
+                Indeks Kesiapan Gelar
                 <br />
                 <span>
-                  logistic · four levers · LOO log loss{" "}
+                  regresi logistik · empat tuas · log loss LOO{" "}
                   {readiness.index.metrics.log_loss.toFixed(4)}
                 </span>
               </p>
@@ -114,14 +114,14 @@ export default function Page() {
 
           <Section
             id="lab"
-            kicker="01 · The index"
-            title="How far away, and why"
+            kicker="01 · Indeks"
+            title="Seberapa jauh, dan mengapa"
             lede={
               <>
-                The index is a logistic regression on four things a club can
-                change or be. Move the levers: the bars are the exact
-                contributions to the log-odds behind the score, not a SHAP
-                approximation.
+                Indeks ini adalah regresi logistik atas empat hal yang bisa
+                diubah atau dimiliki sebuah klub. Geser tuasnya: bar di bawah
+                adalah kontribusi tepat terhadap log-odds di balik skor, bukan
+                aproksimasi SHAP.
               </>
             }
           >
@@ -130,12 +130,13 @@ export default function Page() {
 
           <Section
             id="sensitivity"
-            kicker="02 · The inverse question"
-            title="What would have to be true"
+            kicker="02 · Pertanyaan terbalik"
+            title="Apa yang harus menjadi kenyataan"
             lede={
               <>
-                The same model, solved backwards. For a target probability, how
-                much would a single lever have to move if nothing else did?
+                Model yang sama, diselesaikan terbalik. Untuk sebuah target
+                probabilitas, seberapa jauh satu tuas harus bergerak jika hal
+                lain tidak berubah?
               </>
             }
           >
@@ -144,14 +145,13 @@ export default function Page() {
 
           <Section
             id="response"
-            kicker="03 · The rival response"
-            title="A transfer is not judged alone"
+            kicker="03 · Respons rival"
+            title="Transfer tidak dinilai sendirian"
             lede={
               <>
-                Every other club gets a vote. This is the season simulator run
-                across two axes — United&apos;s gain and the response of the
-                teams it has to beat — instead of the usual ceteris paribus
-                fantasy.
+                Setiap klub lain punya suara. Ini simulator musim yang dijalankan
+                pada dua sumbu — kenaikan United dan respons tim yang harus
+                dikalahkannya — bukan fantasi ceteris paribus yang biasa.
               </>
             }
           >
@@ -160,13 +160,13 @@ export default function Page() {
 
           <Section
             id="engines"
-            kicker="04 · Two engines"
-            title="They disagree. Good."
+            kicker="04 · Dua mesin"
+            title="Keduanya berbeda. Bagus."
             lede={
               <>
-                The index and the simulator answer different questions with
-                different information. The disagreement is shown rather than
-                averaged away.
+                Indeks dan simulator menjawab pertanyaan berbeda dengan
+                informasi berbeda. Perbedaannya ditampilkan, bukan dirata-ratakan
+                sampai hilang.
               </>
             }
           >
@@ -175,13 +175,13 @@ export default function Page() {
 
           <Section
             id="credibility"
-            kicker="05 · Evidence"
-            title="How much should you trust this?"
+            kicker="05 · Bukti"
+            title="Seberapa jauh ini bisa dipercaya?"
             lede={
               <>
-                The nested cross-validation, the forward test that can embarrass
-                the model, and the ablation that decides which features earn
-                their place.
+                Cross-validation bersarang, forward test yang bisa membuat model
+                dipermalukan, dan ablasi yang menentukan fitur mana yang layak
+                dipertahankan.
               </>
             }
           >
@@ -190,12 +190,12 @@ export default function Page() {
 
           <Section
             id="league"
-            kicker="06 · Context"
-            title="United are not special"
+            kicker="06 · Konteks"
+            title="United tidak istimewa"
             lede={
               <>
-                The same index applied to all twenty clubs. It is a measuring
-                stick, not a narrative device.
+                Indeks yang sama diterapkan ke dua puluh klub. Ini alat ukur,
+                bukan alat bercerita.
               </>
             }
           >
@@ -204,50 +204,50 @@ export default function Page() {
 
           <Section
             id="limits"
-            kicker="07 · Limits"
-            title="What this is not"
+            kicker="07 · Batasan"
+            title="Apa yang bukan klaim proyek ini"
           >
             <ul className="limits">
               <li>
-                <strong>Not a betting model.</strong> Single-season
-                probabilities are wide. The Elo-to-goals model explains roughly
-                18% of match-level variance; the rest is football.
+                <strong>Bukan model taruhan.</strong> Probabilitas satu musim
+                sangat lebar. Model Elo-ke-gol menjelaskan sekitar 18% varians
+                tingkat laga; sisanya sepak bola.
               </li>
               <li>
-                <strong>An Elo-only simulation.</strong> A transfer window
-                collapses into one number. No tactics, injuries, fixture
-                congestion or dressing-room chemistry.
+                <strong>Simulasi hanya-Elo.</strong> Satu jendela transfer
+                diringkas menjadi satu angka. Tanpa taktik, cedera, kepadatan
+                jadwal, atau kimia ruang ganti.
               </li>
               <li>
-                <strong>Few positive cases.</strong> 91 contenders across 880
-                club-seasons, and three in the forward test. Differences of a
-                few thousandths of log loss are not decisive.
+                <strong>Kasus positif sedikit.</strong> 91 kontender di 880
+                club-season, dan tiga di forward test. Perbedaan beberapa
+                perseribu log loss tidak menentukan.
               </li>
               <li>
-                <strong>Association, not causation.</strong> Elo and xG
-                difference correlate at 0.90; read their weights as one
-                &ldquo;on-pitch strength&rdquo; term.
+                <strong>Asosiasi, bukan kausalitas.</strong> Elo dan selisih xG
+                berkorelasi 0.90; baca bobotnya sebagai satu istilah
+                &ldquo;kekuatan di lapangan&rdquo;.
               </li>
               <li>
-                <strong>Partial equilibrium.</strong> The sensitivity table
-                moves one lever while holding near-duplicates fixed — a
-                counterfactual football rarely produces.
+                <strong>Ekuilibrium parsial.</strong> Tabel sensitivitas
+                menggerakkan satu tuas sambil menahan yang lain — kontrafaktual
+                yang jarang dihasilkan sepak bola.
               </li>
               <li>
-                <strong>Repaired data.</strong> Seven corrupt xG cells were
-                removed; the headline model metrics fell when they went. That is
-                the honest direction.
+                <strong>Data yang diperbaiki.</strong> Tujuh sel xG rusak
+                dihapus; metrik utama model justru turun setelahnya. Itu arah
+                yang jujur.
               </li>
               <li>
-                <strong>The rival set is chosen by rating.</strong> The top six
-                on this snapshot are Arsenal, Manchester City, Liverpool,
-                Brighton, Aston Villa and Bournemouth — not the six biggest
-                reputations.
+                <strong>Set rival dipilih berdasarkan rating.</strong> Enam
+                teratas pada snapshot ini adalah Arsenal, Manchester City,
+                Liverpool, Brighton, Aston Villa, dan Bournemouth — bukan enam
+                reputasi terbesar.
               </li>
               <li>
-                <strong>The money bridge is weak.</strong> About 75 Elo per 1.0
-                log squad value, R² 0.07. An equivalence for the axis label, not
-                a causal price list.
+                <strong>Jembatan uangnya lemah.</strong> Sekitar 75 Elo per 1.0
+                log nilai skuad, R² 0.07. Sebuah ekuivalensi untuk label sumbu,
+                bukan daftar harga kausal.
               </li>
             </ul>
           </Section>
@@ -260,13 +260,13 @@ export default function Page() {
             <p className="footer-brand">The Gap to Glory</p>
             <p>
               Data: football-data.co.uk, Understat via Kaggle, Transfermarkt.
-              Python, XGBoost, scikit-learn, and a static Next.js export.
+              Python, XGBoost, scikit-learn, dan ekspor Next.js statis.
             </p>
           </div>
           <div className="footer-meta">
-            <p>46 tests · nested CV · forward test · no live backend</p>
+            <p>46 tes · nested CV · forward test · tanpa backend langsung</p>
             <p className="muted">
-              Figures are regenerated from the pipeline, not hand-typed.
+              Angka dihasilkan ulang dari pipeline, bukan diketik manual.
             </p>
           </div>
         </div>

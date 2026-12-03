@@ -190,10 +190,10 @@ export function clubName(slug: string): string {
 }
 
 export const FEATURE_LABELS: Record<string, string> = {
-  elo_start: "Elo rating",
-  xgd_pg_prev: "xG difference / game",
-  log_squad_value_rel_prev: "Squad value vs league median",
-  promoted: "Newly promoted",
+  elo_start: "Rating Elo",
+  xgd_pg_prev: "Selisih xG per laga",
+  log_squad_value_rel_prev: "Nilai skuad vs median liga",
+  promoted: "Baru promosi",
 };
 
 export const FEATURE_UNITS: Record<string, "elo" | "xg" | "multiple" | "flag"> = {

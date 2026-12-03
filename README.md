@@ -298,6 +298,9 @@ npm run build      # static export to dashboard/out/
 clean checkout can build the dashboard without running the Python pipeline. Deploy the
 contents of `dashboard/out/` to any static host.
 
+The dashboard copy is in Indonesian; this README, the code and the statistical vocabulary
+(log loss, PR-AUC, nested CV) stay in English.
+
 ## Data
 
 | Source | Covers | Used for |

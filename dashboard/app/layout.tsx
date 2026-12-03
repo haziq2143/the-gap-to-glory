@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "The Gap to Glory — Manchester United title readiness",
+  title: "The Gap to Glory — Kesiapan Manchester United menuju gelar",
   description:
-    "A probabilistic simulator of Manchester United's return to Premier League title contention: how far away the title is, and what would have to change.",
+    "Simulator probabilistik kembalinya Manchester United ke persaingan gelar Premier League: seberapa jauh jaraknya, dan apa yang harus berubah.",
 };
 
 export default function RootLayout({
@@ -13,7 +13,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="id">
       <body>{children}</body>
     </html>
   );

@@ -25,7 +25,7 @@ const SEASON_START = {
 
 function leverLabel(feature: string, value: number): string {
   if (feature === "promoted") {
-    return value >= 0.5 ? "Newly promoted" : "Established club";
+    return value >= 0.5 ? "Baru promosi" : "Klub mapan";
   }
   return FEATURE_LABELS[feature] ?? feature;
 }
@@ -136,15 +136,15 @@ export function ReadinessLab() {
       <div className="lab-controls">
         <div className="lab-presets">
           <button type="button" className="ghost" onClick={() => apply(UNITED)}>
-            United today
+            United hari ini
           </button>
           <button type="button" className="ghost" onClick={() => apply(SEASON_START)}>
-            Season start
+            Awal musim
           </button>
         </div>
 
         <Slider
-          label="Elo rating"
+          label="Rating Elo"
           value={elo}
           min={1400}
           max={1950}
@@ -153,7 +153,7 @@ export function ReadinessLab() {
           onChange={setElo}
         />
         <Slider
-          label="xG difference per game"
+          label="Selisih xG per laga"
           value={xgd}
           min={-1}
           max={2.1}
@@ -162,7 +162,7 @@ export function ReadinessLab() {
           onChange={setXgd}
         />
         <Slider
-          label="Squad value vs league median"
+          label="Nilai skuad vs median liga"
           value={squad}
           min={0.2}
           max={8}
@@ -178,19 +178,19 @@ export function ReadinessLab() {
             onChange={(event) => setPromoted(event.target.checked)}
           />
           <span className="switch-track" aria-hidden="true" />
-          <span className="switch-label">Newly promoted</span>
+          <span className="switch-label">Baru promosi</span>
         </label>
 
         <p className="lab-note">
-          The score is a logistic regression, so the bars below add up exactly to
-          the log-odds behind the number. Nothing is approximated.
+          Skornya adalah regresi logistik, jadi bar di bawah menjumlah tepat ke
+          log-odds di balik angka itu. Tidak ada yang didekati.
         </p>
       </div>
 
       <div className="lab-output">
         <div className="lab-score">
           <div className="dial-wrap dial-wrap-sm">
-            <svg viewBox="0 0 120 120" className="dial" role="img" aria-label={`Readiness ${score(scored.readiness)} out of 100`}>
+            <svg viewBox="0 0 120 120" className="dial" role="img" aria-label={`Kesiapan ${score(scored.readiness)} dari 100`}>
               <circle className="dial-track" cx="60" cy="60" r="52" />
               <circle
                 className="dial-fill"
@@ -206,12 +206,12 @@ export function ReadinessLab() {
             </div>
           </div>
           <p className={`lab-delta ${roundedDelta >= 0 ? "up" : "down"}`}>
-            {signed(roundedDelta, 1)} vs United today
+            {signed(roundedDelta, 1)} vs United hari ini
           </p>
         </div>
 
         <div className="decomposition">
-          <p className="mini-head">What makes up the score</p>
+          <p className="mini-head">Apa yang membentuk skor</p>
           {scored.contributions.map((contribution) => {
             const positive = contribution.logOdds >= 0;
             const width =
@@ -239,15 +239,15 @@ export function ReadinessLab() {
           })}
           <p className="decomp-foot">
             Intercept {MODEL.intercept.toFixed(2)} · log-odds{" "}
-            {scored.logOdds.toFixed(2)} · P(contention) {pct(scored.probability)}
+            {scored.logOdds.toFixed(2)} · P(kontensi) {pct(scored.probability)}
           </p>
         </div>
 
         <div className="requirements">
           <p className="mini-head">
             {alreadyThere
-              ? "This scenario already clears 10%"
-              : "To reach 10%, one lever at a time"}
+              ? "Skenario ini sudah melewati 10%"
+              : "Untuk mencapai 10%, satu tuas setiap kali"}
           </p>
           {requirements.map((entry) => (
             <div className="req-row" key={entry.feature}>
@@ -268,7 +268,7 @@ export function ReadinessLab() {
               >
                 {entry.reachable
                   ? featureDelta(entry.feature, entry.delta)
-                  : "out of range"}
+                  : "di luar jangkauan"}
               </span>
             </div>
           ))}

@@ -15,7 +15,7 @@ export function SensitivityTable() {
 
   return (
     <div className="sensitivity">
-      <div className="segmented" role="group" aria-label="Target probability">
+      <div className="segmented" role="group" aria-label="Target probabilitas">
         {TARGETS.map((value) => (
           <button
             key={value}
@@ -23,7 +23,7 @@ export function SensitivityTable() {
             className={value === target ? "active" : ""}
             onClick={() => setTarget(value)}
           >
-            {pct(value, 0)} title probability
+            {pct(value, 0)} peluang gelar
           </button>
         ))}
       </div>
@@ -32,11 +32,11 @@ export function SensitivityTable() {
         <table className="data-table">
           <thead>
             <tr>
-              <th>Lever</th>
-              <th className="num">Now</th>
-              <th className="num">Needed</th>
-              <th className="num">Change</th>
-              <th>Verdict</th>
+              <th>Tuas</th>
+              <th className="num">Sekarang</th>
+              <th className="num">Dibutuhkan</th>
+              <th className="num">Perubahan</th>
+              <th>Putusan</th>
             </tr>
           </thead>
           <tbody>
@@ -48,9 +48,9 @@ export function SensitivityTable() {
                 <td className="num">{featureDelta(row.feature, row.delta)}</td>
                 <td>
                   {row.reachable ? (
-                    <span className="tag tag-good">inside historical range</span>
+                    <span className="tag tag-good">dalam rentang historis</span>
                   ) : (
-                    <span className="tag tag-bad">beyond historical range</span>
+                    <span className="tag tag-bad">di luar rentang historis</span>
                   )}
                 </td>
               </tr>
@@ -60,11 +60,11 @@ export function SensitivityTable() {
       </div>
 
       <p className="footnote">
-        One lever moves; the other three stay exactly where they are. That is a
-        partial-equilibrium answer — in reality a rating gain also produces
-        points, and a rival&apos;s spending changes the <em>relative</em> squad
-        value. &ldquo;Historical range&rdquo; means the required value appears
-        somewhere in the 880-club-season training sample.
+        Satu tuas bergerak; tiga lainnya tetap persis di tempatnya. Ini jawaban
+        ekuilibrium parsial — dalam kenyataan, kenaikan rating juga menghasilkan
+        poin, dan belanja rival mengubah nilai skuad secara <em>relatif</em>.
+        &ldquo;Rentang historis&rdquo; berarti nilai yang dibutuhkan muncul di
+        suatu tempat dalam sampel latih 880 club-season.
       </p>
     </div>
   );
