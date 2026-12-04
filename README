@@ -404,5 +404,6 @@ MIT — see [LICENSE](LICENSE).
 Data from [football-data.co.uk](https://www.football-data.co.uk/) via the `footballcsv` mirror, [Understat](https://understat.com/) via the `mexwell` Kaggle snapshot, [Transfermarkt](https://www.transfermarkt.com/) via `davidcariboo/player-scores`, and the [EPL Premier League dataset](https://huggingface.co/datasets/Toibinguz/epl-premier-league-dataset) on Hugging Face.
 
 The Elo formulation follows the World Football Elo convention, with a goal-margin multiplier. The project is a research and portfolio exercise, not a betting model.
-#   t h e - g a p - t o - g l o r y  
+#   t h e - g a p - t o - g l o r y 
+ 
  
